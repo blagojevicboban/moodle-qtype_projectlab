@@ -1,0 +1,138 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * The two checks of the question type, over the texts stored with a question.
+ *
+ * @package    qtype_projectlab
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+namespace qtype_projectlab\local;
+
+use qtype_projectlab\local\engine\uml_canon;
+use qtype_projectlab\local\engine\uml_model;
+
+/**
+ * Reads the synonyms, the forbidden names and the diagrams of a question and grades a response.
+ *
+ * @package    qtype_projectlab
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class checker {
+    /** @var string Compare the diagram with the correct one. */
+    public const MATCH = 'uml_match';
+
+    /** @var string Correct the deliberate errors of a diagram. */
+    public const ERRORS = 'uml_errors';
+
+    /**
+     * Read the accepted names: one "Name = other, other" per line.
+     *
+     * @param string $text
+     * @return array|null name => list of other names; null when a line cannot be read
+     */
+    public static function parse_synonyms(string $text): ?array {
+        $accept = [];
+        foreach (self::lines($text) as $line) {
+            $parts = explode('=', $line, 2);
+            $name = trim($parts[0]);
+            $others = array_values(array_filter(array_map('trim', explode(',', $parts[1] ?? '')), 'strlen'));
+            if ($name === '' || !$others) {
+                return null;
+            }
+            $accept[$name] = array_merge($accept[$name] ?? [], $others);
+        }
+        return $accept;
+    }
+
+    /**
+     * The lines of a text that are not blank, trimmed.
+     *
+     * @param string $text
+     * @return string[]
+     */
+    public static function lines(string $text): array {
+        return array_values(array_filter(array_map('trim', explode("\n", $text)), 'strlen'));
+    }
+
+    /**
+     * A diagram of a given kind, or of any supported kind.
+     *
+     * @param mixed $json
+     * @param string|null $kind
+     * @return \stdClass|null null when it is not a valid diagram of that kind
+     */
+    public static function diagram($json, ?string $kind = null): ?\stdClass {
+        if (!is_string($json)) {
+            return null;
+        }
+        [$model] = uml_model::parse($json);
+        return $model && ($kind === null || $model->kind === $kind) ? $model : null;
+    }
+
+    /**
+     * An empty diagram.
+     *
+     * @param string $kind
+     * @return string JSON
+     */
+    public static function blank(string $kind): string {
+        return json_encode(['schema' => uml_model::SCHEMA, 'kind' => $kind, 'elements' => [], 'relations' => []]);
+    }
+
+    /**
+     * The options of the comparison, from the fields of a question.
+     *
+     * @param object $question with synonyms, forbidden and the weights
+     * @return array
+     */
+    public static function options(object $question): array {
+        return [
+            'weights' => [
+                'element' => (int)$question->elementweight,
+                'relation' => (int)$question->relationweight,
+                'member' => (int)$question->memberweight,
+            ],
+            'penalty' => (int)$question->penaltyweight,
+            'accept' => self::parse_synonyms((string)$question->synonyms) ?? [],
+            'forbidden' => self::lines((string)$question->forbidden),
+        ];
+    }
+
+    /**
+     * Grade a response.
+     *
+     * @param object $question with checktype, referencediagram, startdiagram and the options
+     * @param mixed $answer JSON text of the diagram of the student
+     * @return array|null the result of the check (fraction times 1000, result, ...), null when it cannot be graded
+     */
+    public static function grade(object $question, $answer): ?array {
+        $reference = self::diagram($question->referencediagram);
+        $given = $reference ? self::diagram($answer, $reference->kind) : null;
+        if (!$given) {
+            return null;
+        }
+        $start = self::diagram($question->startdiagram, $reference->kind);
+        $options = self::options($question);
+        if ($question->checktype === self::ERRORS) {
+            return $start ? uml_canon::grade_errors($reference, $start, $given, $options) : null;
+        }
+        return uml_canon::grade_match($reference, $given, $start, $options);
+    }
+}

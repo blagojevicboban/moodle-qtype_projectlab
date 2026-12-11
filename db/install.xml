@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<XMLDB PATH="question/type/projectlab/db" VERSION="20261211" COMMENT="XMLDB file for Moodle question/type/projectlab"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="../../../../lib/xmldb/xmldb.xsd"
+>
+  <TABLES>
+    <TABLE NAME="qtype_projectlab_options" COMMENT="Options for ProjectLab questions">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="questionid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="checktype" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="uml_match" SEQUENCE="false" COMMENT="uml_match or uml_errors"/>
+        <FIELD NAME="referencediagram" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="The correct diagram, projectlab-uml-v1 JSON"/>
+        <FIELD NAME="startdiagram" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="The diagram the student starts from, empty for a blank canvas"/>
+        <FIELD NAME="synonyms" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Accepted names, one Name = other, other per line"/>
+        <FIELD NAME="forbidden" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Names that must not appear, one per line"/>
+        <FIELD NAME="elementweight" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="2" SEQUENCE="false" COMMENT="Weight of an element"/>
+        <FIELD NAME="relationweight" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="2" SEQUENCE="false" COMMENT="Weight of a relation"/>
+        <FIELD NAME="memberweight" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Weight of an attribute or operation"/>
+        <FIELD NAME="penaltyweight" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="500" SEQUENCE="false" COMMENT="Share of the weight that an extra item or a new error costs, times 1000"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="question" TYPE="foreign-unique" FIELDS="questionid" REFTABLE="question" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+  </TABLES>
+</XMLDB>

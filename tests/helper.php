@@ -1,0 +1,158 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Test questions of the ProjectLab question type.
+ *
+ * @package    qtype_projectlab
+ * @category   test
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+/**
+ * Two questions about a small library: draw the diagram, and correct a faulty one.
+ *
+ * @package    qtype_projectlab
+ * @category   test
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class qtype_projectlab_test_helper extends question_test_helper {
+    /**
+     * The test questions.
+     *
+     * @return string[]
+     */
+    public function get_test_questions() {
+        return ['match', 'errors'];
+    }
+
+    /**
+     * The correct class diagram: two classes and a composition.
+     *
+     * @return array
+     */
+    public static function reference(): array {
+        return [
+            'schema' => 'projectlab-uml-v1',
+            'kind' => 'class',
+            'elements' => [
+                ['id' => 'book', 'type' => 'class', 'name' => 'Book', 'x' => 0, 'y' => 0, 'attrs' => ['- isbn: String']],
+                ['id' => 'copy', 'type' => 'class', 'name' => 'Copy', 'x' => 320, 'y' => 0],
+            ],
+            'relations' => [
+                ['type' => 'composition', 'from' => 'book', 'to' => 'copy', 'multFrom' => '1', 'multTo' => '1..*'],
+            ],
+        ];
+    }
+
+    /**
+     * The same diagram with the composition drawn the wrong way round.
+     *
+     * @return array
+     */
+    public static function faulty(): array {
+        $model = self::reference();
+        $model['relations'][0] = ['type' => 'composition', 'from' => 'copy', 'to' => 'book', 'multFrom' => '1..*',
+            'multTo' => '1'];
+        return $model;
+    }
+
+    /**
+     * The form data of a question.
+     *
+     * @param string $name
+     * @param string $checktype
+     * @param string $start
+     * @return stdClass
+     */
+    private static function form_data(string $name, string $checktype, string $start): stdClass {
+        $form = new stdClass();
+        $form->name = $name;
+        $form->questiontext = ['text' => '<p>A book has copies.</p>', 'format' => FORMAT_HTML];
+        $form->generalfeedback = ['text' => '', 'format' => FORMAT_HTML];
+        $form->defaultmark = 1;
+        $form->penalty = 0;
+        $form->status = \core_question\local\bank\question_version_status::QUESTION_STATUS_READY;
+        $form->checktype = $checktype;
+        $form->diagramkind = 'class';
+        $form->referencediagram = json_encode(self::reference());
+        $form->startdiagram = $start;
+        $form->synonyms = 'Copy = Exemplar';
+        $form->forbidden = '';
+        $form->elementweight = 2;
+        $form->relationweight = 2;
+        $form->memberweight = 1;
+        $form->penaltyweight = 500;
+        return $form;
+    }
+
+    /**
+     * Form data: draw the diagram.
+     *
+     * @return stdClass
+     */
+    public function get_projectlab_question_form_data_match(): stdClass {
+        return self::form_data('Draw the library', 'uml_match', '');
+    }
+
+    /**
+     * Form data: correct the diagram.
+     *
+     * @return stdClass
+     */
+    public function get_projectlab_question_form_data_errors(): stdClass {
+        return self::form_data('Correct the library', 'uml_errors', json_encode(self::faulty()));
+    }
+
+    /**
+     * A question object from the form data.
+     *
+     * @param stdClass $form
+     * @return qtype_projectlab_question
+     */
+    private static function question(stdClass $form): qtype_projectlab_question {
+        question_bank::load_question_definition_classes('projectlab');
+        $question = new qtype_projectlab_question();
+        test_question_maker::initialise_a_question($question);
+        $question->qtype = question_bank::get_qtype('projectlab');
+        $question->name = $form->name;
+        $question->questiontext = $form->questiontext['text'];
+        foreach (array_slice($question->qtype->extra_question_fields(), 1) as $field) {
+            $question->$field = $form->$field;
+        }
+        return $question;
+    }
+
+    /**
+     * Draw the diagram.
+     *
+     * @return qtype_projectlab_question
+     */
+    public function make_projectlab_question_match(): qtype_projectlab_question {
+        return self::question($this->get_projectlab_question_form_data_match());
+    }
+
+    /**
+     * Correct the diagram.
+     *
+     * @return qtype_projectlab_question
+     */
+    public function make_projectlab_question_errors(): qtype_projectlab_question {
+        return self::question($this->get_projectlab_question_form_data_errors());
+    }
+}

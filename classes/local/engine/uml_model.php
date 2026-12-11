@@ -53,7 +53,7 @@ class uml_model {
     /** @var array Limits. */
     public const LIMITS = [
         'bytes' => 262144, 'elements' => 200, 'relations' => 400, 'members' => 50, 'name' => 100, 'member' => 200,
-        'coordinate' => 10000,
+        'coordinate' => 10000, 'minSystem' => 100,
     ];
 
     /** @var string[] Error codes found, as keys, in the order found. */
@@ -162,6 +162,16 @@ class uml_model {
     }
 
     /**
+     * A list of names.
+     *
+     * @param mixed $list
+     * @return bool
+     */
+    private static function is_names($list): bool {
+        return is_array($list) && count(array_filter($list, [self::class, 'is_name'])) === count($list);
+    }
+
+    /**
      * Is a multiplicity such as "1", "*", "0..*" or "2..5" well formed?
      *
      * @param mixed $value
@@ -189,8 +199,11 @@ class uml_model {
         if ($ok && property_exists($meta, 'accept')) {
             $ok = is_object($meta->accept);
             foreach ($ok ? get_object_vars($meta->accept) : [] as $list) {
-                $ok = $ok && is_array($list) && count(array_filter($list, [self::class, 'is_name'])) === count($list);
+                $ok = $ok && self::is_names($list);
             }
+        }
+        if ($ok && property_exists($meta, 'forbidden')) {
+            $ok = self::is_names($meta->forbidden);
         }
         if (!$ok) {
             $this->add('meta');
@@ -237,6 +250,21 @@ class uml_model {
     }
 
     /**
+     * An absent side, or the side of a system boundary.
+     *
+     * @param object $element
+     * @param string $property
+     * @return bool
+     */
+    private static function is_side(object $element, string $property): bool {
+        if (!property_exists($element, $property)) {
+            return true;
+        }
+        return ($element->type ?? null) === 'system' && self::is_coordinate($element, $property)
+            && $element->$property >= self::LIMITS['minSystem'];
+    }
+
+    /**
      * Check the elements.
      *
      * @param array $elements
@@ -265,7 +293,10 @@ class uml_model {
             if (!self::is_members($element, 'attrs') || !self::is_members($element, 'ops')) {
                 $this->add('element_members');
             }
-            if (!self::is_coordinate($element, 'x') || !self::is_coordinate($element, 'y')) {
+            if (
+                !self::is_coordinate($element, 'x') || !self::is_coordinate($element, 'y')
+                    || !self::is_side($element, 'w') || !self::is_side($element, 'h')
+            ) {
                 $this->add('element_position');
             }
         }

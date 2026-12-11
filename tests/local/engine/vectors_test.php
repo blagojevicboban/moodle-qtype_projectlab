@@ -27,6 +27,7 @@ namespace qtype_projectlab\local\engine;
  * @covers     \qtype_projectlab\local\engine\fixed
  * @covers     \qtype_projectlab\local\engine\prng
  * @covers     \qtype_projectlab\local\engine\uml_model
+ * @covers     \qtype_projectlab\local\engine\uml_canon
  */
 final class vectors_test extends \basic_testcase {
     /**
@@ -90,6 +91,65 @@ final class vectors_test extends \basic_testcase {
             $message = substr($case['raw'], 0, 300);
             $this->assertSame($case['errors'], $errors, $message);
             $this->assertSame(empty($case['errors']), $model !== null, $message);
+        }
+    }
+
+    /**
+     * Names, members and multiplicities have the same canonical form.
+     */
+    public function test_uml_canon_forms(): void {
+        $vectors = $this->load('canon-vectors.json');
+        foreach ($vectors['names'] as [$name, $expected]) {
+            $this->assertSame($expected, uml_canon::canon_name($name), $name);
+        }
+        foreach ($vectors['members'] as [$line, $expected]) {
+            $this->assertSame($expected, uml_canon::parse_member($line), $line);
+        }
+        foreach ($vectors['multiplicities'] as [$text, $expected]) {
+            $this->assertSame($expected, uml_canon::canon_multiplicity($text), $text);
+        }
+    }
+
+    /**
+     * Comparing many damaged diagrams gives the same items, marks and errors.
+     */
+    public function test_uml_canon_cases(): void {
+        $vectors = $this->load('canon-vectors.json');
+        $diagram = function (string $json): \stdClass {
+            [$model, $errors] = uml_model::parse($json);
+            $this->assertSame([], $errors);
+            return $model;
+        };
+        $references = array_map($diagram, $vectors['references']);
+        foreach ($vectors['cases'] as $i => $case) {
+            $reference = $references[$case['reference']];
+            $answer = $diagram($case['answer']);
+            $start = $case['start'] === null ? null : $diagram($case['start']);
+            $result = uml_canon::compare($reference, $answer, $case['options']);
+            $match = uml_canon::grade_match($reference, $answer, $start, $case['options']);
+            $message = "case {$i}";
+            if (isset($case['result'])) {
+                $this->assertSame($case['result'], $result, $message);
+            }
+            $marks = [$result['got'], $result['max'], $result['cost'], $result['net'], $result['fraction'],
+                $match['fraction']];
+            $this->assertSame($case['marks'], $marks, $message);
+            $this->assertSame($case['keys'], array_column($result['extras'], 'key'), $message);
+            $wrong = [];
+            foreach ($result['items'] as $item) {
+                if (!$item['present'] || $item['wrong']) {
+                    $wrong[] = $item['key'] . ' ' . ($item['present'] ? implode(',', $item['wrong']) : 'absent');
+                }
+            }
+            $this->assertSame($case['wrong'], $wrong, $message);
+            if ($start) {
+                $errors = uml_canon::grade_errors($reference, $start, $answer, $case['options']);
+                $this->assertSame(
+                    $case['errors'],
+                    [$errors['fraction'], $errors['defects'], $errors['fixed'], $errors['added']],
+                    $message
+                );
+            }
         }
     }
 }

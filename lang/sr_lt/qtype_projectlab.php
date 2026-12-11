@@ -22,9 +22,65 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+$string['answerjson'] = 'Dijagram u obliku JSON (popunjava ga uređivač)';
+$string['aspect_direction'] = 'smer';
+$string['aspect_multFrom'] = 'multiplicitet na početku';
+$string['aspect_multTo'] = 'multiplicitet na kraju';
+$string['aspect_params'] = 'parametri';
+$string['aspect_parent'] = 'granica sistema';
+$string['aspect_type'] = 'vrsta';
+$string['aspect_visibility'] = 'vidljivost';
+$string['badresponse'] = 'Dijagram odgovora ne može da se pročita.';
+$string['check_uml_errors'] = 'Pronalaženje i ispravljanje grešaka u dijagramu';
+$string['check_uml_match'] = 'Crtanje ili dopuna dijagrama';
+$string['checkheader'] = 'Provera';
+$string['checktype'] = 'Vrsta provere';
+$string['checktype_help'] = 'Crtanje ili dopuna: dijagram učenika se poredi sa tačnim; elementi i veze koje početni dijagram već ima ne donose poene.
+
+Pronalaženje grešaka: učenik dobija početni dijagram sa greškama i ispravlja ga; svaka ispravljena greška donosi poene, a svaka nova ih umanjuje.';
+$string['copyreference'] = 'Kopiraj tačan dijagram u početni';
+$string['correctdiagram'] = 'Tačan dijagram';
+$string['diagramkind'] = 'Vrsta dijagrama';
+$string['diagramlabel'] = 'Vaš dijagram';
+$string['elementweight'] = 'Težina elementa';
+$string['error_diagram'] = 'Ovo nije ProjectLab dijagram ({$a}).';
+$string['error_kind'] = 'Dijagram nije vrste koja je izabrana gore.';
+$string['error_nodefects'] = 'Početni dijagram nema grešaka u odnosu na tačan.';
+$string['error_nofaulty'] = 'Nacrtajte dijagram sa greškama koje učenik treba da ispravi.';
+$string['error_noreference'] = 'Nacrtajte tačan dijagram.';
+$string['error_notfull'] = 'Tačan dijagram ne bi dobio sve poene: proverite težine, zabranjena imena i početni dijagram.';
+$string['error_synonyms'] = 'Svaki red pišite kao Ime = drugo ime, drugo ime.';
+$string['feedback_errors'] = 'Ispravljene greške: {$a->fixed} od {$a->defects}. Nove greške: {$a->added}.';
+$string['feedback_extra'] = 'Višak: {$a}';
+$string['feedback_forbidden'] = 'Zabranjena imena u dijagramu: {$a}';
+$string['feedback_missing_element'] = 'Elemenata koji nedostaju: {$a}';
+$string['feedback_missing_member'] = 'Atributa i operacija koji nedostaju: {$a}';
+$string['feedback_missing_relation'] = 'Veza koje nedostaju: {$a}';
+$string['feedback_wrong'] = '{$a->item}: pogrešno ({$a->aspects})';
+$string['forbidden'] = 'Zabranjena imena';
+$string['forbidden_help'] = 'Po jedno ime u redu. Element sa takvim imenom oduzima težinu elementa.';
+$string['gradingheader'] = 'Ocenjivanje';
+$string['kind_class'] = 'Dijagram klasa';
+$string['kind_usecase'] = 'Dijagram slučajeva upotrebe';
+$string['memberweight'] = 'Težina atributa ili operacije';
+$string['penaltyweight'] = 'Cena viška ili nove greške';
+$string['penaltyweight_help'] = 'Deo težine tačne stavke koji oduzima suvišan element, veza ili član, odnosno nova greška.';
+$string['pleasedraw'] = 'Nacrtajte ili izmenite dijagram.';
 $string['pluginname'] = 'ProjectLab';
-$string['pluginname_help'] = 'Pitanja o UML dijagramima i upravljanju projektima, proveravaju se na serveru.';
+$string['pluginname_help'] = 'Učenik crta, dopunjava ili ispravlja UML dijagram klasa ili slučajeva upotrebe; server ga poredi sa tačnim.';
 $string['pluginnameadding'] = 'Dodavanje ProjectLab pitanja';
 $string['pluginnameediting'] = 'Izmena ProjectLab pitanja';
-$string['pluginnamesummary'] = 'Vežbe iz UML-a i upravljanja projektima.';
+$string['pluginnamesummary'] = 'UML dijagram klasa ili slučajeva upotrebe: nacrtati ga, dopuniti ili ispraviti greške.';
 $string['privacy:metadata'] = 'Tip pitanja ProjectLab ne čuva lične podatke.';
+$string['referencediagram'] = 'Tačan dijagram';
+$string['referencediagram_help'] = 'Nacrtajte rešenje u uređivaču iznad; njegov JSON je u ovom polju i može se ovde i nalepiti.';
+$string['referencediagramjson'] = 'Tačan dijagram (JSON)';
+$string['relationweight'] = 'Težina veze';
+$string['startdiagram'] = 'Početni dijagram';
+$string['startdiagram_help'] = 'Ono što učenik vidi na početku: deo dijagrama koji treba dopuniti ili dijagram sa greškama. Ostavite prazno za prazno platno.';
+$string['startdiagramjson'] = 'Početni dijagram (JSON)';
+$string['summary'] = 'Elementi: {$a->elements}; veza: {$a->relations}';
+$string['synonyms'] = 'Prihvaćena imena';
+$string['synonyms_help'] = 'Druga imena koja se priznaju, po jedan red za ime iz tačnog dijagrama: Član = Čitalac, Korisnik
+
+Važe za elemente, atribute, operacije i tipove. Velika i mala slova, razmaci i donje crte nikad nisu bitni.';

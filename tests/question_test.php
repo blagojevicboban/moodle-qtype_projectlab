@@ -1,0 +1,119 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace qtype_projectlab;
+
+use qtype_projectlab\local\checker;
+
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+
+require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
+require_once($CFG->dirroot . '/question/type/projectlab/tests/helper.php');
+
+/**
+ * Grading and the question engine.
+ *
+ * @package    qtype_projectlab
+ * @category   test
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \qtype_projectlab_question
+ * @covers     \qtype_projectlab_renderer
+ * @covers     \qtype_projectlab\local\checker
+ */
+final class question_test extends \qbehaviour_walkthrough_test_base {
+    /**
+     * A diagram as the response.
+     *
+     * @param array $model
+     * @return array
+     */
+    private static function response(array $model): array {
+        return ['answer' => json_encode($model)];
+    }
+
+    /**
+     * Drawing: the full mark for the diagram, a synonym included, and a part for a part.
+     */
+    public function test_match(): void {
+        $question = \test_question_maker::make_question('projectlab', 'match');
+        $full = \qtype_projectlab_test_helper::reference();
+        $this->assertSame([1.0, \question_state::$gradedright], $question->grade_response(self::response($full)));
+        $full['elements'][1]['name'] = 'exemplar';
+        $this->assertSame(1.0, $question->grade_response(self::response($full))[0]);
+        $full['relations'] = [];
+        // Elements 2 and 2, member 1, the relation 2 is missing: 5 of 7.
+        $this->assertSame(0.714, $question->grade_response(self::response($full))[0]);
+
+        $this->assertSame('class', $question->kind());
+        $this->assertSame(checker::blank('class'), $question->start());
+        $this->assertFalse($question->is_complete_response([]));
+        $this->assertFalse($question->is_complete_response(['answer' => '{']));
+        $this->assertFalse($question->is_complete_response(['answer' => checker::blank('usecase')]));
+        $this->assertTrue($question->is_complete_response(['answer' => checker::blank('class')]));
+        $this->assertSame([0.0, \question_state::$gradedwrong], $question->grade_response(['answer' => '{']));
+        $this->assertSame($question->referencediagram, $question->get_correct_response()['answer']);
+        $this->assertStringContainsString('Book', $question->summarise_response(self::response($full)));
+    }
+
+    /**
+     * Finding errors: nothing for the faulty diagram as it is, the full mark for the corrected one.
+     */
+    public function test_errors(): void {
+        $question = \test_question_maker::make_question('projectlab', 'errors');
+        $this->assertSame(0.0, $question->grade_response(['answer' => $question->start()])[0]);
+        $right = self::response(\qtype_projectlab_test_helper::reference());
+        $this->assertSame(1.0, $question->grade_response($right)[0]);
+        $this->assertSame(1, $question->check($right)['defects']);
+    }
+
+    /**
+     * The texts of synonyms and forbidden names.
+     */
+    public function test_lines(): void {
+        $this->assertSame(['Copy' => ['Exemplar', 'Item', 'Piece']], checker::parse_synonyms(
+            "Copy = Exemplar, Item\n\n Copy=Piece "
+        ));
+        $this->assertNull(checker::parse_synonyms('Copy'));
+        $this->assertNull(checker::parse_synonyms('= x'));
+        $this->assertSame(['a', 'b'], checker::lines(" a \r\n\r\nb\n"));
+    }
+
+    /**
+     * One attempt: the editor and its field, then the mark, the differences and the correct diagram.
+     */
+    public function test_walkthrough(): void {
+        $question = \test_question_maker::make_question('projectlab', 'match');
+        $this->start_attempt_at_question($question, 'deferredfeedback', 1);
+        $this->check_current_output(
+            new \question_pattern_expectation('/class="qtype-projectlab-diagram[^>]+data-diagram=/'),
+            new \question_pattern_expectation('/<textarea[^>]+name="[^"]*answer"/')
+        );
+        $model = \qtype_projectlab_test_helper::reference();
+        $model['relations'][0]['type'] = 'aggregation';
+        $this->process_submission(self::response($model));
+        $this->check_current_state(\question_state::$complete);
+        $this->finish();
+        $this->check_current_state(\question_state::$gradedpartial);
+        $this->check_current_output(
+            new \question_pattern_expectation('/Book - Copy: wrong type/'),
+            new \question_pattern_expectation('/The correct diagram/')
+        );
+        $this->assertStringNotContainsString('<textarea', $this->currentoutput);
+    }
+}

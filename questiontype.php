@@ -25,10 +25,11 @@
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/questionlib.php');
+require_once($CFG->dirroot . '/question/engine/lib.php');
 
 /**
- * The ProjectLab question type. Version 0.1 has only the server engine, so the type is not offered in the question bank;
- * the first checks (uml_match, uml_errors) come in version 0.2.
+ * The ProjectLab question type: a UML diagram drawn in the editor of filter_projectlab and compared on the server with the
+ * correct one (uml_match), or a diagram with deliberate errors that the student corrects (uml_errors).
  *
  * @package    qtype_projectlab
  * @copyright  2026 Boban Blagojević
@@ -36,11 +37,36 @@ require_once($CFG->libdir . '/questionlib.php');
  */
 class qtype_projectlab extends question_type {
     /**
-     * No name in the menu: nobody can create a question that cannot be graded yet.
+     * Extra database fields stored in qtype_projectlab_options.
      *
-     * @return string
+     * @return array
      */
-    public function menu_name() {
-        return '';
+    public function extra_question_fields(): array {
+        return ['qtype_projectlab_options', 'checktype', 'referencediagram', 'startdiagram', 'synonyms', 'forbidden',
+            'elementweight', 'relationweight', 'memberweight', 'penaltyweight'];
+    }
+
+    /**
+     * Import from Moodle XML. A question of this type has no answers, which the parent expects to find.
+     *
+     * @param array $data
+     * @param stdClass $question
+     * @param qformat_xml $format
+     * @param mixed $extra
+     * @return stdClass|bool
+     */
+    public function import_from_xml($data, $question, qformat_xml $format, $extra = null) {
+        $data['#'] += ['answer' => []];
+        return parent::import_from_xml($data, $question, $format, $extra);
+    }
+
+    /**
+     * Diagrams are not classified into possible responses.
+     *
+     * @param stdClass $questiondata
+     * @return array
+     */
+    public function get_possible_responses($questiondata) {
+        return [];
     }
 }
