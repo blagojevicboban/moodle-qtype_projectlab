@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0 (not released)
+
+- Questions with sequence, activity, component and deployment diagrams.
+
 ## 0.2.0 (not released)
 
 - The question type with the checks `uml_match` and `uml_errors`: editing form with the diagram editor, grading, feedback on the differences, backup and restore, Moodle XML.

@@ -66,7 +66,7 @@ class qtype_projectlab_question extends question_graded_automatically {
     /**
      * The kind of diagram of the question.
      *
-     * @return string class or usecase
+     * @return string one of uml_model::KINDS
      */
     public function kind(): string {
         return checker::diagram($this->referencediagram)->kind ?? 'class';

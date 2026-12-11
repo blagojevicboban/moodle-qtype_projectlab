@@ -37,7 +37,9 @@ class uml_canon {
     public const DEFAULTS = ['element' => 2, 'relation' => 2, 'member' => 1, 'penalty' => 500];
 
     /** @var string[] Aspects in the order they are reported. */
-    private const ASPECTS = ['type', 'parent', 'visibility', 'params', 'direction', 'multFrom', 'multTo'];
+    private const ASPECTS = [
+        'type', 'parent', 'visibility', 'params', 'direction', 'multFrom', 'multTo', 'name', 'order', 'fragment',
+    ];
 
     /** @var string The white space that is not part of a line. */
     private const SPACE = " \t\r\n";
@@ -88,6 +90,17 @@ class uml_canon {
         $parts = explode('..', $text);
         $number = fn($n) => $n === '*' ? '*' : (string)(int)$n;
         return $number($parts[0]) . '..' . $number($parts[1] ?? $parts[0]);
+    }
+
+    /**
+     * The canonical form of the text of a message or of the guard of a flow: without the arguments of a call and
+     * without the square brackets of a guard.
+     *
+     * @param string $text
+     * @return string
+     */
+    public static function canon_label(string $text): string {
+        return self::canon_name(explode('(', preg_replace('/^\[|\]$/D', '', trim($text, self::SPACE)))[0]);
     }
 
     /**
@@ -267,23 +280,25 @@ class uml_canon {
     /**
      * Pair the elements: by name and type, then synonym, then the other type.
      *
-     * @param array $reference elements
-     * @param array $answer elements
+     * @param \stdClass $referencemodel
+     * @param \stdClass $answermodel
      * @return array answer index by reference index
      */
-    private function pair_elements(array $reference, array $answer): array {
+    private function pair_elements(\stdClass $referencemodel, \stdClass $answermodel): array {
+        $reference = $referencemodel->elements;
+        $answer = $answermodel->elements;
         $names = array_map(fn($e) => self::canon_name($e->name), $answer);
         $wanted = array_map(fn($e) => self::canon_name($e->name), $reference);
         $pairs = [];
         $used = [];
         foreach ([[false, true], [true, true], [false, false], [true, false]] as [$synonym, $type]) {
             foreach ($reference as $r => $element) {
-                if (isset($pairs[$r])) {
+                if (isset($pairs[$r]) || self::nameless($element)) {
                     continue;
                 }
                 foreach ($answer as $a => $other) {
                     if (
-                        !isset($used[$a])
+                        !isset($used[$a]) && !self::nameless($other)
                             && ($synonym ? $this->synonym($wanted[$r], $names[$a]) : $wanted[$r] === $names[$a])
                             && (!$type || $other->type === $element->type)
                     ) {
@@ -300,8 +315,150 @@ class uml_canon {
         $a = $systems($answer);
         if (count($r) === 1 && count($a) === 1 && !isset($pairs[$r[0]]) && !isset($used[$a[0]])) {
             $pairs[$r[0]] = $a[0];
+            $used[$a[0]] = true;
         }
+        $this->pair_nameless($referencemodel, $answermodel, $pairs, $used);
         return $pairs;
+    }
+
+    /**
+     * Is an element recognised by its place rather than by its name?
+     *
+     * @param \stdClass $element
+     * @return bool
+     */
+    private static function nameless(\stdClass $element): bool {
+        return in_array($element->type, uml_model::NAMELESS, true);
+    }
+
+    /**
+     * Control nodes and fragments of the same family may be paired with each other, as an element of a wrong type.
+     *
+     * @param string $type
+     * @return string
+     */
+    private static function family(string $type): string {
+        if ($type === 'decision' || $type === 'fork') {
+            return 'branch';
+        }
+        return in_array($type, ['loop', 'opt', 'alt'], true) ? 'fragment' : $type;
+    }
+
+    /**
+     * What a nameless element shares with another: its relations to paired elements, or the messages inside a fragment.
+     *
+     * @param \stdClass $reference
+     * @param \stdClass $answer
+     * @param array $pairs
+     * @param \stdClass $element of the reference
+     * @param \stdClass $other of the answer
+     * @return int
+     */
+    private static function shared(
+        \stdClass $reference,
+        \stdClass $answer,
+        array $pairs,
+        \stdClass $element,
+        \stdClass $other
+    ): int {
+        $mate = [];
+        foreach ($pairs as $r => $a) {
+            $mate[$reference->elements[$r]->id] = $answer->elements[$a]->id;
+        }
+        $used = [];
+        $count = 0;
+        foreach ($reference->relations as $wanted) {
+            $from = $mate[$wanted->from] ?? null;
+            $to = $mate[$wanted->to] ?? null;
+            if (($wanted->fragment ?? null) === $element->id) {
+                $match = fn($given) => ($given->fragment ?? null) === $other->id && $given->from === $from
+                    && $given->to === $to
+                    && self::canon_label($given->name ?? '') === self::canon_label($wanted->name ?? '');
+            } else if ($wanted->from === $element->id && $wanted->to !== $element->id) {
+                $match = fn($given) => $given->from === $other->id && $given->to === $to;
+            } else if ($wanted->to === $element->id && $wanted->from !== $element->id) {
+                $match = fn($given) => $given->to === $other->id && $given->from === $from;
+            } else {
+                continue;
+            }
+            foreach ($answer->relations as $k => $given) {
+                if (!isset($used[$k]) && $match($given)) {
+                    $used[$k] = true;
+                    $count++;
+                    break;
+                }
+            }
+        }
+        return $count;
+    }
+
+    /**
+     * The nameless elements that are still free and could be paired.
+     *
+     * @param \stdClass $reference
+     * @param \stdClass $answer
+     * @param array $pairs
+     * @param array $used answer indices as keys
+     * @param bool $type only elements of the same type
+     * @return array of [reference index, answer index]
+     */
+    private static function open_pairs(
+        \stdClass $reference,
+        \stdClass $answer,
+        array $pairs,
+        array $used,
+        bool $type
+    ): array {
+        $found = [];
+        foreach ($reference->elements as $r => $element) {
+            if (isset($pairs[$r]) || !self::nameless($element)) {
+                continue;
+            }
+            foreach ($answer->elements as $a => $other) {
+                $fits = $type ? $other->type === $element->type
+                    : self::family($other->type) === self::family($element->type);
+                if (!isset($used[$a]) && $fits) {
+                    $found[] = [$r, $a];
+                }
+            }
+        }
+        return $found;
+    }
+
+    /**
+     * Pair the nameless elements: those that share the most first, of the same type before another type of the family;
+     * the ones that share nothing are paired by type, in their order.
+     *
+     * @param \stdClass $reference
+     * @param \stdClass $answer
+     * @param array $pairs
+     * @param array $used answer indices as keys
+     */
+    private function pair_nameless(\stdClass $reference, \stdClass $answer, array &$pairs, array &$used): void {
+        foreach ([true, false] as $type) {
+            while (true) {
+                $best = null;
+                foreach (self::open_pairs($reference, $answer, $pairs, $used, $type) as [$r, $a]) {
+                    $count = self::shared($reference, $answer, $pairs, $reference->elements[$r], $answer->elements[$a]);
+                    if ($count > 0 && ($best === null || $count > $best[2])) {
+                        $best = [$r, $a, $count];
+                    }
+                }
+                if ($best === null) {
+                    break;
+                }
+                $pairs[$best[0]] = $best[1];
+                $used[$best[1]] = true;
+            }
+        }
+        foreach ([true, false] as $type) {
+            foreach (self::open_pairs($reference, $answer, $pairs, $used, $type) as [$r, $a]) {
+                if (!isset($pairs[$r]) && !isset($used[$a])) {
+                    $pairs[$r] = $a;
+                    $used[$a] = true;
+                }
+            }
+        }
     }
 
     /**
@@ -402,19 +559,61 @@ class uml_canon {
     }
 
     /**
+     * Score and wrong aspects of a message of a sequence diagram or of a flow of an activity diagram.
+     *
+     * @param string $kind
+     * @param \stdClass $wanted
+     * @param \stdClass $given
+     * @param bool $forward drawn in the right direction
+     * @return array score, wrong
+     */
+    private function compare_directed(string $kind, \stdClass $wanted, \stdClass $given, bool $forward): array {
+        $sequence = $kind === 'sequence';
+        $wrong = [];
+        $score = 400;
+        if ($wanted->type === $given->type) {
+            $score += $sequence ? 200 : 300;
+        } else {
+            $wrong[] = 'type';
+        }
+        if ($forward) {
+            $score += 100;
+        } else {
+            $wrong[] = 'direction';
+        }
+        $label = self::canon_label($wanted->name ?? '');
+        if ($label === '' || $this->same($label, self::canon_label($given->name ?? ''))) {
+            $score += $sequence ? 300 : 200;
+        } else {
+            $wrong[] = 'name';
+        }
+        return ['score' => $score, 'wrong' => $wrong];
+    }
+
+    /**
      * Score and wrong aspects of an answer relation for a reference relation, joined to the same paired elements.
      *
+     * @param string $kind
      * @param \stdClass $wanted
      * @param \stdClass $given
      * @param string $from id of the answer element paired with the from of the reference
      * @param string $to
      * @return array|null score, wrong; null when it does not join these elements
      */
-    private static function compare_relation(\stdClass $wanted, \stdClass $given, string $from, string $to): ?array {
+    private function compare_relation(
+        string $kind,
+        \stdClass $wanted,
+        \stdClass $given,
+        string $from,
+        string $to
+    ): ?array {
         $straight = $given->from === $from && $given->to === $to;
         $reversed = $given->from === $to && $given->to === $from;
         if (!$straight && !$reversed) {
             return null;
+        }
+        if ($kind === 'sequence' || $kind === 'activity') {
+            return $this->compare_directed($kind, $wanted, $given, $straight || $from === $to);
         }
         $sametype = $wanted->type === $given->type;
         $directed = $wanted->type !== 'association';
@@ -457,6 +656,70 @@ class uml_canon {
     }
 
     /**
+     * The positions, in the order of the reference, that form a longest increasing sequence.
+     *
+     * @param int[] $positions
+     * @return array indices of $positions as keys
+     */
+    private static function in_order(array $positions): array {
+        $length = [];
+        $before = [];
+        foreach ($positions as $i => $a) {
+            $length[$i] = 1;
+            $before[$i] = -1;
+            for ($j = 0; $j < $i; $j++) {
+                if ($positions[$j] < $a && $length[$j] + 1 > $length[$i]) {
+                    $length[$i] = $length[$j] + 1;
+                    $before[$i] = $j;
+                }
+            }
+        }
+        $kept = [];
+        $last = $length ? array_search(max($length), $length) : -1;
+        while ($last >= 0) {
+            $kept[$last] = true;
+            $last = $before[$last];
+        }
+        return $kept;
+    }
+
+    /**
+     * A message out of order or in another fragment loses part of its score.
+     *
+     * @param \stdClass $reference
+     * @param \stdClass $answer
+     * @param array $pairs
+     * @param array $refids element index by id
+     * @param array $matched candidate by reference relation index
+     */
+    private static function check_messages(
+        \stdClass $reference,
+        \stdClass $answer,
+        array $pairs,
+        array $refids,
+        array &$matched
+    ): void {
+        $found = array_values(array_filter(array_keys($reference->relations), fn($r) => isset($matched[$r])));
+        $kept = self::in_order(array_map(fn($r) => $matched[$r]['a'], $found));
+        foreach ($found as $i => $r) {
+            $wanted = $reference->relations[$r]->fragment ?? null;
+            $given = $answer->relations[$matched[$r]['a']]->fragment ?? null;
+            $score = $matched[$r]['score'];
+            if (!isset($kept[$i])) {
+                $matched[$r]['wrong'][] = 'order';
+                $score -= 250;
+            }
+            $mate = $wanted === null ? null : ($pairs[$refids[$wanted]] ?? null);
+            $expected = $mate === null ? null : $answer->elements[$mate]->id;
+            if ($wanted === null ? $given !== null : $expected === null || $given !== $expected) {
+                $matched[$r]['wrong'][] = 'fragment';
+                $score -= 150;
+            }
+            $matched[$r]['score'] = max(0, $score);
+        }
+    }
+
+    /**
      * Compare the relations, the best pairs first.
      *
      * @param \stdClass $reference
@@ -473,8 +736,13 @@ class uml_canon {
         };
         $refids = $byid($reference->elements);
         $ansids = $byid($answer->elements);
-        $label = fn($model, $ids, $relation) => $model->elements[$ids[$relation->from]]->name . ' - '
-            . $model->elements[$ids[$relation->to]]->name;
+        $texted = $reference->kind === 'sequence' || $reference->kind === 'activity';
+        $label = function ($model, $ids, $relation) use ($texted) {
+            $ends = self::called($model->elements[$ids[$relation->from]]) . ' - '
+                . self::called($model->elements[$ids[$relation->to]]);
+            $text = $texted ? trim($relation->name ?? '', self::SPACE) : '';
+            return $text === '' ? $ends : "{$ends}: {$text}";
+        };
 
         $candidates = [];
         foreach ($reference->relations as $r => $wanted) {
@@ -484,7 +752,13 @@ class uml_canon {
                 continue;
             }
             foreach ($answer->relations as $a => $given) {
-                $result = self::compare_relation($wanted, $given, $answer->elements[$from]->id, $answer->elements[$to]->id);
+                $result = $this->compare_relation(
+                    $reference->kind,
+                    $wanted,
+                    $given,
+                    $answer->elements[$from]->id,
+                    $answer->elements[$to]->id
+                );
                 if ($result) {
                     $candidates[] = ['r' => $r, 'a' => $a] + $result;
                 }
@@ -499,6 +773,9 @@ class uml_canon {
                 $taken[$c['a']] = true;
             }
         }
+        if ($reference->kind === 'sequence') {
+            self::check_messages($reference, $answer, $pairs, $refids, $matched);
+        }
         foreach ($reference->relations as $r => $wanted) {
             $c = $matched[$r] ?? null;
             $this->item(
@@ -512,11 +789,12 @@ class uml_canon {
             );
         }
         // Name elements as the reference does, so that the same extra relation is recognised in another diagram.
+        $namekey = fn($element) => self::nameless($element) ? ":{$element->type}" : self::canon_name($element->name);
         $referencename = [];
         foreach ($pairs as $r => $a) {
-            $referencename[$answer->elements[$a]->id] = self::canon_name($reference->elements[$r]->name);
+            $referencename[$answer->elements[$a]->id] = $namekey($reference->elements[$r]);
         }
-        $canonend = fn($id) => $referencename[$id] ?? self::canon_name($answer->elements[$ansids[$id]]->name);
+        $canonend = fn($id) => $referencename[$id] ?? $namekey($answer->elements[$ansids[$id]]);
         foreach ($answer->relations as $a => $relation) {
             if (isset($taken[$a])) {
                 continue;
@@ -529,13 +807,24 @@ class uml_canon {
                     mb_convert_encoding($y, 'UTF-16BE', 'UTF-8')
                 ));
             }
+            $text = $texted ? ':' . self::canon_label($relation->name ?? '') : '';
             $this->extra(
-                "relation:{$relation->type}:{$ends[0]}:{$ends[1]}",
+                "relation:{$relation->type}:{$ends[0]}:{$ends[1]}{$text}",
                 'relation',
                 $label($answer, $ansids, $relation),
                 ['type' => $relation->type]
             );
         }
+    }
+
+    /**
+     * A nameless element is called by its type.
+     *
+     * @param \stdClass $element
+     * @return string
+     */
+    private static function called(\stdClass $element): string {
+        return $element->name !== '' ? $element->name : $element->type;
     }
 
     /**
@@ -548,7 +837,7 @@ class uml_canon {
      */
     public static function compare(\stdClass $reference, \stdClass $answer, array $options = []): array {
         $c = new self($reference, $options);
-        $pairs = $c->pair_elements($reference->elements, $answer->elements);
+        $pairs = $c->pair_elements($reference, $answer);
         $refids = [];
         foreach ($reference->elements as $i => $element) {
             $refids[$element->id] = $i;
@@ -557,7 +846,7 @@ class uml_canon {
         // Elements.
         foreach ($reference->elements as $r => $element) {
             if (!isset($pairs[$r])) {
-                $c->item("element:{$r}", 'element', $element->name, false, [], 0);
+                $c->item("element:{$r}", 'element', self::called($element), false, [], 0);
                 continue;
             }
             $given = $answer->elements[$pairs[$r]];
@@ -574,17 +863,18 @@ class uml_canon {
                     $score -= 250;
                 }
             }
-            $c->item("element:{$r}", 'element', $element->name, true, $wrong, $score);
+            $c->item("element:{$r}", 'element', self::called($element), true, $wrong, $score);
         }
         $paired = array_flip($pairs);
         $forbidden = 0;
         foreach ($answer->elements as $a => $element) {
-            $name = self::canon_name($element->name);
-            if (isset($c->forbidden[$name])) {
+            $name = self::nameless($element) ? '' : self::canon_name($element->name);
+            if ($name !== '' && isset($c->forbidden[$name])) {
                 $forbidden++;
             }
             if (!isset($paired[$a])) {
-                $c->extra("element:{$name}", 'element', $element->name);
+                $key = $name !== '' ? $name : ":{$element->type}";
+                $c->extra("element:{$key}", 'element', self::called($element));
             }
         }
 

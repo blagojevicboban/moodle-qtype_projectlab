@@ -38,7 +38,7 @@ class uml_model {
     /** @var string[] All diagram kinds of the format. */
     public const KINDS = ['class', 'usecase', 'component', 'deployment', 'sequence', 'activity'];
 
-    /** @var array Element and relation types of the kinds this version understands. */
+    /** @var array Element and relation types by kind. */
     public const TYPES = [
         'class' => [
             'elements' => ['class', 'interface', 'abstract', 'enum'],
@@ -48,7 +48,35 @@ class uml_model {
             'elements' => ['actor', 'usecase', 'system'],
             'relations' => ['association', 'include', 'extend', 'generalization'],
         ],
+        'component' => [
+            'elements' => ['component', 'interface'],
+            'relations' => ['association', 'realization', 'dependency'],
+        ],
+        'deployment' => [
+            'elements' => ['node', 'artifact'],
+            'relations' => ['association', 'dependency'],
+        ],
+        'sequence' => [
+            'elements' => ['lifeline', 'actor', 'loop', 'opt', 'alt', 'else'],
+            'relations' => ['sync', 'async', 'reply', 'create'],
+        ],
+        'activity' => [
+            'elements' => ['start', 'end', 'action', 'decision', 'fork', 'lane'],
+            'relations' => ['flow'],
+        ],
     ];
+
+    /** @var array The element that holds others of a kind: they name it as their parent. */
+    public const CONTAINERS = ['usecase' => 'system', 'activity' => 'lane', 'deployment' => 'node'];
+
+    /** @var string[] Elements drawn as areas, with a width and a height. */
+    public const AREAS = ['system', 'lane', 'node'];
+
+    /** @var string[] Fragments of a sequence diagram: a message can name one of them. */
+    public const FRAGMENTS = ['loop', 'opt', 'alt', 'else'];
+
+    /** @var string[] Elements whose name may be empty: they are recognised by their place, not by their name. */
+    public const NAMELESS = ['start', 'end', 'decision', 'fork', 'loop', 'opt', 'alt', 'else'];
 
     /** @var array Limits. */
     public const LIMITS = [
@@ -114,10 +142,6 @@ class uml_model {
         $kind = $model->kind ?? null;
         if (!in_array($kind, self::KINDS, true)) {
             $this->add('kind');
-            return;
-        }
-        if (!isset(self::TYPES[$kind])) {
-            $this->add('kind_unsupported');
             return;
         }
         $this->check_meta($model);
@@ -260,7 +284,7 @@ class uml_model {
         if (!property_exists($element, $property)) {
             return true;
         }
-        return ($element->type ?? null) === 'system' && self::is_coordinate($element, $property)
+        return in_array($element->type ?? null, self::AREAS, true) && self::is_coordinate($element, $property)
             && $element->$property >= self::LIMITS['minSystem'];
     }
 
@@ -287,7 +311,10 @@ class uml_model {
             if (!in_array($element->type ?? null, self::TYPES[$kind]['elements'], true)) {
                 $this->add('element_type');
             }
-            if (!self::is_name($element->name ?? null)) {
+            $name = $element->name ?? null;
+            $named = in_array($element->type ?? null, self::NAMELESS, true)
+                ? is_string($name) && mb_strlen($name, 'UTF-8') <= self::LIMITS['name'] : self::is_name($name);
+            if (!$named) {
                 $this->add('element_name');
             }
             if (!self::is_members($element, 'attrs') || !self::is_members($element, 'ops')) {
@@ -300,16 +327,15 @@ class uml_model {
                 $this->add('element_position');
             }
         }
-        // The system boundary that holds a use case or an actor.
+        // The element that holds this one: a boundary, a lane or a node; the alternative of an else.
         foreach ($elements as $element) {
             if (!is_object($element) || !property_exists($element, 'parent')) {
                 continue;
             }
             $parent = $element->parent;
-            if (
-                $kind !== 'usecase' || ($element->type ?? null) === 'system'
-                    || !is_string($parent) || ($types[$parent] ?? null) !== 'system'
-            ) {
+            $type = $element->type ?? null;
+            $container = $type === 'else' ? 'alt' : (self::CONTAINERS[$kind] ?? null);
+            if (!$container || $type === $container || !is_string($parent) || ($types[$parent] ?? null) !== $container) {
                 $this->add('element_parent');
             }
         }
@@ -346,6 +372,15 @@ class uml_model {
             foreach (['name', 'roleFrom', 'roleTo'] as $property) {
                 if (!self::optional_text($relation, $property, self::LIMITS['name'])) {
                     $this->add('relation_name');
+                }
+            }
+            if (property_exists($relation, 'fragment')) {
+                $fragment = $relation->fragment;
+                if (
+                    $kind !== 'sequence' || !is_string($fragment)
+                        || !in_array($ids[$fragment] ?? null, self::FRAGMENTS, true)
+                ) {
+                    $this->add('relation_fragment');
                 }
             }
         }

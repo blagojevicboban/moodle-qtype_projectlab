@@ -48,10 +48,11 @@ class qtype_projectlab_edit_form extends question_edit_form {
             checker::ERRORS => get_string('check_uml_errors', 'qtype_projectlab'),
         ]);
         $mform->addHelpButton('checktype', 'checktype', 'qtype_projectlab');
-        $mform->addElement('select', 'diagramkind', get_string('diagramkind', 'qtype_projectlab'), [
-            'class' => get_string('kind_class', 'qtype_projectlab'),
-            'usecase' => get_string('kind_usecase', 'qtype_projectlab'),
-        ]);
+        $kinds = [];
+        foreach (array_keys(uml_model::TYPES) as $kind) {
+            $kinds[$kind] = get_string('kind_' . $kind, 'qtype_projectlab');
+        }
+        $mform->addElement('select', 'diagramkind', get_string('diagramkind', 'qtype_projectlab'), $kinds);
 
         foreach (['referencediagram', 'startdiagram'] as $field) {
             $mform->addElement('header', $field . 'header', get_string($field, 'qtype_projectlab'));

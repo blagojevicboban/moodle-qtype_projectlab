@@ -24,8 +24,11 @@
 
 $string['answerjson'] = 'Дијаграм у облику JSON (попуњава га уређивач)';
 $string['aspect_direction'] = 'смер';
+$string['aspect_fragment'] = 'фрагмент';
 $string['aspect_multFrom'] = 'мултиплицитет на почетку';
 $string['aspect_multTo'] = 'мултиплицитет на крају';
+$string['aspect_name'] = 'текст';
+$string['aspect_order'] = 'редослед';
 $string['aspect_params'] = 'параметри';
 $string['aspect_parent'] = 'граница система';
 $string['aspect_type'] = 'врста';
@@ -60,7 +63,11 @@ $string['feedback_wrong'] = '{$a->item}: погрешно ({$a->aspects})';
 $string['forbidden'] = 'Забрањена имена';
 $string['forbidden_help'] = 'По једно име у реду. Елемент са таквим именом одузима тежину елемента.';
 $string['gradingheader'] = 'Оцењивање';
+$string['kind_activity'] = 'Дијаграм активности';
 $string['kind_class'] = 'Дијаграм класа';
+$string['kind_component'] = 'Дијаграм компоненти';
+$string['kind_deployment'] = 'Дијаграм распоређивања';
+$string['kind_sequence'] = 'Дијаграм секвенце';
 $string['kind_usecase'] = 'Дијаграм случајева употребе';
 $string['memberweight'] = 'Тежина атрибута или операције';
 $string['penaltyweight'] = 'Цена вишка или нове грешке';

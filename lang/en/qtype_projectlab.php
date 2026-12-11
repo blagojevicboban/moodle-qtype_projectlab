@@ -24,8 +24,11 @@
 
 $string['answerjson'] = 'The diagram as JSON (filled by the editor)';
 $string['aspect_direction'] = 'direction';
+$string['aspect_fragment'] = 'fragment';
 $string['aspect_multFrom'] = 'multiplicity at the start';
 $string['aspect_multTo'] = 'multiplicity at the end';
+$string['aspect_name'] = 'text';
+$string['aspect_order'] = 'order';
 $string['aspect_params'] = 'parameters';
 $string['aspect_parent'] = 'system boundary';
 $string['aspect_type'] = 'type';
@@ -60,7 +63,11 @@ $string['feedback_wrong'] = '{$a->item}: wrong {$a->aspects}';
 $string['forbidden'] = 'Forbidden names';
 $string['forbidden_help'] = 'One name per line. An element with such a name costs the weight of an element.';
 $string['gradingheader'] = 'Grading';
+$string['kind_activity'] = 'Activity diagram';
 $string['kind_class'] = 'Class diagram';
+$string['kind_component'] = 'Component diagram';
+$string['kind_deployment'] = 'Deployment diagram';
+$string['kind_sequence'] = 'Sequence diagram';
 $string['kind_usecase'] = 'Use case diagram';
 $string['memberweight'] = 'Weight of an attribute or operation';
 $string['penaltyweight'] = 'Cost of an extra item or a new error';

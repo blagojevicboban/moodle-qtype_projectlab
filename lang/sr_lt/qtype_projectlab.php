@@ -24,8 +24,11 @@
 
 $string['answerjson'] = 'Dijagram u obliku JSON (popunjava ga uređivač)';
 $string['aspect_direction'] = 'smer';
+$string['aspect_fragment'] = 'fragment';
 $string['aspect_multFrom'] = 'multiplicitet na početku';
 $string['aspect_multTo'] = 'multiplicitet na kraju';
+$string['aspect_name'] = 'tekst';
+$string['aspect_order'] = 'redosled';
 $string['aspect_params'] = 'parametri';
 $string['aspect_parent'] = 'granica sistema';
 $string['aspect_type'] = 'vrsta';
@@ -60,7 +63,11 @@ $string['feedback_wrong'] = '{$a->item}: pogrešno ({$a->aspects})';
 $string['forbidden'] = 'Zabranjena imena';
 $string['forbidden_help'] = 'Po jedno ime u redu. Element sa takvim imenom oduzima težinu elementa.';
 $string['gradingheader'] = 'Ocenjivanje';
+$string['kind_activity'] = 'Dijagram aktivnosti';
 $string['kind_class'] = 'Dijagram klasa';
+$string['kind_component'] = 'Dijagram komponenti';
+$string['kind_deployment'] = 'Dijagram raspoređivanja';
+$string['kind_sequence'] = 'Dijagram sekvence';
 $string['kind_usecase'] = 'Dijagram slučajeva upotrebe';
 $string['memberweight'] = 'Težina atributa ili operacije';
 $string['penaltyweight'] = 'Cena viška ili nove greške';
