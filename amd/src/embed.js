@@ -48,7 +48,7 @@ const empty = (model) => {
         return model.periods.every((p) => !p.pv && !p.ev && !p.ac);
     }
     // Risks and procurement always have something to work with.
-    if (['risk', 'makebuy', 'vendors'].includes(model.kind)) {
+    if (['risk', 'makebuy', 'vendors', 'stakeholders', 'change', 'form'].includes(model.kind)) {
         return false;
     }
     return !(model.elements || model.items || model.activities || model.cards || model.causes || model.samples).length;
@@ -56,7 +56,8 @@ const empty = (model) => {
 
 // The kinds of diagram that a check needs; the UML checks take any UML kind.
 const KINDS_OF_CHECK = {wbs: ['wbs'], cpm: ['schedule'], 'gantt_target': ['schedule'], 'order_sort': ['order', 'sort'],
-    'scrum_sim': ['scrum'], 'doc_lint': ['story'], evm: ['evm'], risk: ['risk', 'montecarlo', 'makebuy', 'vendors']};
+    'scrum_sim': ['scrum'], 'doc_lint': ['story', 'form'], evm: ['evm'],
+    risk: ['risk', 'montecarlo', 'makebuy', 'vendors', 'stakeholders', 'change']};
 
 const isUml = (kind) => !PLANS.includes(kind) && !Object.prototype.hasOwnProperty.call(SCHEMA_OF_KIND, kind);
 

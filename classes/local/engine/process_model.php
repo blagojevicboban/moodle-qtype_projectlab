@@ -37,7 +37,8 @@ class process_model {
         'order' => 'projectlab-cards-v1', 'sort' => 'projectlab-cards-v1', 'scrum' => 'projectlab-scrum-v1',
         'kanban' => 'projectlab-kanban-v1', 'story' => 'projectlab-doc-v1', 'evm' => 'projectlab-evm-v1',
         'risk' => 'projectlab-risk-v1', 'montecarlo' => 'projectlab-risk-v1', 'makebuy' => 'projectlab-procure-v1',
-        'vendors' => 'projectlab-procure-v1',
+        'vendors' => 'projectlab-procure-v1', 'form' => 'projectlab-doc-v1', 'stakeholders' => 'projectlab-govern-v1',
+        'change' => 'projectlab-govern-v1',
     ];
 
     /** @var string[][] The values the exercises of risk and procurement can ask for. */
@@ -46,6 +47,8 @@ class process_model {
         'montecarlo' => ['chance', 'p50', 'p80', 'p90', 'base'],
         'makebuy' => ['make', 'buy', 'best', 'breakeven'],
         'vendors' => ['totals', 'best'],
+        'stakeholders' => ['quadrant', 'closely', 'top'],
+        'change' => ['newdays', 'newcost', 'dayspct', 'costpct', 'route', 'boards'],
     ];
 
     /** @var string[] The levels of a risk. */
@@ -70,7 +73,8 @@ class process_model {
         'work' => 100, 'board' => 200, 'scenarios' => 10, 'terms' => 20, 'seed' => 4294967295, 'periods' => 24,
         'money' => 1000000000, 'answer' => 1000000000000, 'risks' => 30, 'scale' => 5, 'percent' => 100,
         'runs' => 2000, 'deadline' => 9999, 'mcactivities' => 50, 'quantity' => 1000000, 'unit' => 1000000,
-        'criteria' => 10, 'vendors' => 10, 'weight' => 100, 'rating' => 10];
+        'criteria' => 10, 'vendors' => 10, 'weight' => 100, 'rating' => 10, 'sections' => 20, 'words' => 500,
+        'people' => 30, 'grade' => 10, 'requests' => 20, 'change' => 9999];
 
     /**
      * Parse and validate the JSON text of a process model.
@@ -138,6 +142,12 @@ class process_model {
             self::check_makebuy($model, $errors);
         } else if ($kind === 'vendors') {
             self::check_vendors($model, $errors);
+        } else if ($kind === 'form') {
+            self::check_form($model, $errors);
+        } else if ($kind === 'stakeholders') {
+            self::check_stakeholders($model, $errors);
+        } else if ($kind === 'change') {
+            self::check_change($model, $errors);
         } else {
             self::check_doc($model, $errors);
         }
@@ -605,6 +615,126 @@ class process_model {
                 && (!property_exists($answer, 'totals')
                     || self::is_filled($answer->totals, $count, 0, self::LIMITS['answer']))
                 && self::optional_int($answer, 'best', 1, self::LIMITS['vendors']);
+            if (!$ok) {
+                $errors['answer'] = true;
+            }
+        }
+    }
+
+    /**
+     * A form of sections and its rules.
+     *
+     * @param \stdClass $model
+     * @param array $errors added to
+     */
+    private static function check_form(\stdClass $model, array &$errors): void {
+        $section = fn($s) => $s instanceof \stdClass && self::is_name($s->title ?? null)
+            && self::optional_int($s, 'words', 1, self::LIMITS['words'])
+            && (!property_exists($s, 'text') || (is_string($s->text) && self::length($s->text) <= self::LIMITS['text']));
+        $sections = $model->sections ?? null;
+        if (
+            !self::is_list($sections, self::LIMITS['sections'], $section) || !$sections
+            || !self::unique(array_column($sections, 'title'))
+        ) {
+            $errors['sections'] = true;
+        }
+        if (property_exists($model, 'rules')) {
+            $rules = $model->rules;
+            $ok = $rules instanceof \stdClass && (!property_exists($rules, 'terms')
+                || self::is_list($rules->terms, self::LIMITS['terms'], fn($t) => self::is_name($t)));
+            if (!$ok) {
+                $errors['doc_rules'] = true;
+            }
+        }
+    }
+
+    /**
+     * The stakeholders of a project with power and interest.
+     *
+     * @param \stdClass $model
+     * @param array $errors added to
+     */
+    private static function check_stakeholders(\stdClass $model, array &$errors): void {
+        $person = fn($p) => $p instanceof \stdClass && self::is_name($p->name ?? null)
+            && self::is_int_in($p->power ?? null, 1, self::LIMITS['grade'])
+            && self::is_int_in($p->interest ?? null, 1, self::LIMITS['grade']);
+        $people = $model->people ?? null;
+        if (
+            !self::is_list($people, self::LIMITS['people'], $person) || !$people
+            || !self::unique(array_column($people, 'name'))
+        ) {
+            $errors['people'] = true;
+        }
+        if (!self::optional_int($model, 'split', 1, self::LIMITS['grade'] - 1)) {
+            $errors['split'] = true;
+        }
+        if (!self::ask_ok($model, 'stakeholders')) {
+            $errors['ask'] = true;
+        }
+        if (property_exists($model, 'answer')) {
+            $answer = $model->answer;
+            $count = is_array($people) ? count($people) : 0;
+            $ok = $answer instanceof \stdClass
+                && !array_diff(array_map('strval', array_keys(get_object_vars($answer))), self::ASK_OF_KIND['stakeholders'])
+                && (!property_exists($answer, 'quadrant') || self::is_list(
+                    $answer->quadrant,
+                    $count,
+                    fn($v) => $v === null || in_array($v, process_govern::QUADRANTS, true)
+                ))
+                && self::optional_int($answer, 'closely', 0, self::LIMITS['people'])
+                && self::optional_int($answer, 'top', 1, self::LIMITS['people']);
+            if (!$ok) {
+                $errors['answer'] = true;
+            }
+        }
+    }
+
+    /**
+     * A baseline and the change requests against it.
+     *
+     * @param \stdClass $model
+     * @param array $errors added to
+     */
+    private static function check_change(\stdClass $model, array &$errors): void {
+        $base = $model->base ?? null;
+        if (
+            !($base instanceof \stdClass && self::is_int_in($base->days ?? null, 1, self::LIMITS['deadline'])
+            && self::is_int_in($base->cost ?? null, 0, self::LIMITS['money']))
+        ) {
+            $errors['base'] = true;
+        }
+        if (!self::optional_int($model, 'tolerance', 0, self::LIMITS['percent'])) {
+            $errors['tolerance'] = true;
+        }
+        $request = fn($r) => $r instanceof \stdClass && self::is_name($r->name ?? null)
+            && self::is_int_in($r->days ?? null, -self::LIMITS['change'], self::LIMITS['change'])
+            && self::is_int_in($r->cost ?? null, -self::LIMITS['money'], self::LIMITS['money']);
+        $requests = $model->requests ?? null;
+        if (
+            !self::is_list($requests, self::LIMITS['requests'], $request) || !$requests
+            || !self::unique(array_column($requests, 'name'))
+        ) {
+            $errors['requests'] = true;
+        }
+        if (!self::ask_ok($model, 'change')) {
+            $errors['ask'] = true;
+        }
+        if (property_exists($model, 'answer')) {
+            $answer = $model->answer;
+            $count = is_array($requests) ? count($requests) : 0;
+            $money = self::LIMITS['answer'];
+            $ok = $answer instanceof \stdClass
+                && !array_diff(array_map('strval', array_keys(get_object_vars($answer))), self::ASK_OF_KIND['change'])
+                && self::optional_int($answer, 'newdays', -$money, $money)
+                && self::optional_int($answer, 'newcost', -$money, $money)
+                && self::optional_int($answer, 'dayspct', -$money, $money)
+                && self::optional_int($answer, 'costpct', -$money, $money)
+                && (!property_exists($answer, 'route') || self::is_list(
+                    $answer->route,
+                    $count,
+                    fn($v) => $v === null || in_array($v, process_govern::ROUTES, true)
+                ))
+                && self::optional_int($answer, 'boards', 0, self::LIMITS['requests']);
             if (!$ok) {
                 $errors['answer'] = true;
             }

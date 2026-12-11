@@ -134,7 +134,8 @@ class qtype_projectlab_question extends question_graded_automatically {
             return !empty($model->plans[0]);
         }
         if ($this->checktype === checker::DOC) {
-            return trim(($model->story ?? '') . ($model->criteria ?? '')) !== '';
+            $texts = implode('', array_column($model->sections ?? [], 'text'));
+            return trim(($model->story ?? '') . ($model->criteria ?? '') . $texts) !== '';
         }
         if (checker::is_values($this->checktype)) {
             return !empty((array)($model->answer ?? []));
@@ -190,7 +191,8 @@ class qtype_projectlab_question extends question_graded_automatically {
             return get_string('summary_plan', 'qtype_projectlab', shorten_text($plan, 200));
         }
         if ($this->checktype === checker::DOC) {
-            return shorten_text(trim(($model->story ?? '') . ' ' . ($model->criteria ?? '')), 300);
+            return shorten_text(trim(($model->story ?? '') . ' ' . ($model->criteria ?? '') . ' ' .
+                implode(' ', array_column($model->sections ?? [], 'text'))), 300);
         }
         if (checker::is_values($this->checktype)) {
             $pairs = [];

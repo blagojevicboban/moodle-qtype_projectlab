@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0 (not released)
+
+- Check `risk` also covers stakeholders (the place on the power and interest grid, how many to manage closely, the greatest power times interest) and change requests (new duration and cost, percents, who decides, how many go to the board).
+- Check `doc_lint` also marks a form of sections (a charter, minutes, a report): each section needs enough words and the required terms must be used.
+
 ## 0.7.0 (not released)
 
 - Check `risk`: the student works out the asked values of a risk register (scores, levels, expected values, total, highest risk), of a Monte Carlo run (chance of meeting the deadline, P50, P80, P90), of make or buy (costs, cheaper way, break-even quantity) or of a weighted matrix of vendors (weighted scores, best choice); the teacher chooses which in the exercise.

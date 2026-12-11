@@ -38,7 +38,7 @@ class qtype_projectlab_test_helper extends question_test_helper {
      * @return string[]
      */
     public function get_test_questions() {
-        return ['match', 'errors', 'wbs', 'cpm', 'gantt', 'cards', 'scrum', 'story', 'evm', 'risk'];
+        return ['match', 'errors', 'wbs', 'cpm', 'gantt', 'cards', 'scrum', 'story', 'evm', 'risk', 'form', 'stakeholders'];
     }
 
     /**
@@ -332,6 +332,59 @@ class qtype_projectlab_test_helper extends question_test_helper {
      */
     public function make_projectlab_question_risk(): qtype_projectlab_question {
         return self::question($this->get_projectlab_question_form_data_risk());
+    }
+
+    /**
+     * Form data: fill in a charter.
+     *
+     * @return stdClass
+     */
+    public function get_projectlab_question_form_data_form(): stdClass {
+        $form = self::form_data('Write the charter', 'doc_lint', '');
+        $form->diagramkind = 'form';
+        $form->referencediagram = json_encode(['schema' => 'projectlab-doc-v1', 'kind' => 'form',
+            'rules' => ['terms' => ['scope']], 'sections' => [
+                ['title' => 'Purpose', 'words' => 4, 'text' => 'The library needs a web catalogue.'],
+                ['title' => 'Scope', 'words' => 3, 'text' => 'The scope is the catalogue and the loans.'],
+            ]]);
+        $form->synonyms = '';
+        return $form;
+    }
+
+    /**
+     * The question: fill in a charter.
+     *
+     * @return qtype_projectlab_question
+     */
+    public function make_projectlab_question_form(): qtype_projectlab_question {
+        return self::question($this->get_projectlab_question_form_data_form());
+    }
+
+    /**
+     * Form data: place stakeholders on the grid.
+     *
+     * @return stdClass
+     */
+    public function get_projectlab_question_form_data_stakeholders(): stdClass {
+        $form = self::form_data('Map the stakeholders', 'risk', '');
+        $form->diagramkind = 'stakeholders';
+        $form->referencediagram = json_encode(['schema' => 'projectlab-govern-v1', 'kind' => 'stakeholders',
+            'ask' => ['quadrant', 'closely', 'top'], 'people' => [
+                ['name' => 'Director', 'power' => 10, 'interest' => 4],
+                ['name' => 'Readers', 'power' => 3, 'interest' => 9],
+                ['name' => 'Librarian', 'power' => 9, 'interest' => 8],
+            ]]);
+        $form->synonyms = '';
+        return $form;
+    }
+
+    /**
+     * The question: place stakeholders on the grid.
+     *
+     * @return qtype_projectlab_question
+     */
+    public function make_projectlab_question_stakeholders(): qtype_projectlab_question {
+        return self::question($this->get_projectlab_question_form_data_stakeholders());
     }
 
     /**

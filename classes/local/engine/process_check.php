@@ -122,14 +122,15 @@ class process_check {
     }
 
     /**
-     * Mark a user story with its acceptance criteria.
+     * Mark a user story with its acceptance criteria, or the sections of a form.
      *
-     * @param array $reference its rules
-     * @param array $answer a story model
+     * @param array $reference its rules; for a form (kind form) also its sections
+     * @param array $answer a story model, or a form with the texts of its sections
      * @return array the result of the lint with fraction
      */
     public static function grade_doc(array $reference, array $answer): array {
-        $result = process_lint::lint($answer, $reference['rules'] ?? []);
+        $result = ($reference['kind'] ?? '') === 'form' ? process_lint::lint_form($reference, $answer)
+            : process_lint::lint($answer, $reference['rules'] ?? []);
         $fraction = fixed::ratio(count(array_filter($result['checks'])), count($result['checks']));
         return ['fraction' => $fraction] + $result;
     }
@@ -274,11 +275,59 @@ class process_check {
     }
 
     /**
-     * Mark the numbers a student worked out in an exercise of risk or procurement: a risk register, a Monte Carlo run,
-     * make or buy and the weighted score of vendors. Each asked number counts the same; the money of a risk may be one
-     * off, the total as many off as there are values, and the chance one percent.
+     * The single checks of the grid of stakeholders.
      *
-     * @param array $reference a risk, montecarlo, makebuy or vendors model with the ask list
+     * @param array $reference
+     * @param array $given
+     * @return array[]
+     */
+    private static function stakeholders_checks(array $reference, array $given): array {
+        $result = process_govern::grid($reference);
+        $checks = [];
+        foreach ($reference['ask'] ?? process_model::ASK_OF_KIND['stakeholders'] as $key) {
+            if ($key === 'quadrant') {
+                foreach ($result['rows'] as $i => $row) {
+                    $checks[] = [$key, ($given['quadrant'][$i] ?? null) === $row['quadrant']];
+                }
+            } else {
+                $checks[] = [$key, ($given[$key] ?? null) === $result[$key]];
+            }
+        }
+        return $checks;
+    }
+
+    /**
+     * The single checks of the effect of change requests.
+     *
+     * @param array $reference
+     * @param array $given
+     * @return array[]
+     */
+    private static function change_checks(array $reference, array $given): array {
+        $result = process_govern::impact($reference);
+        $checks = [];
+        foreach ($reference['ask'] ?? process_model::ASK_OF_KIND['change'] as $key) {
+            if ($result[$key] === null) {
+                continue;
+            }
+            if ($key === 'route') {
+                foreach ($result['route'] as $i => $route) {
+                    $checks[] = [$key, ($given['route'][$i] ?? null) === $route];
+                }
+            } else {
+                $checks[] = [$key, self::within($given[$key] ?? null, $result[$key], str_ends_with($key, 'pct') ? 1 : 0)];
+            }
+        }
+        return $checks;
+    }
+
+    /**
+     * Mark the numbers a student worked out in an exercise of risk or procurement: a risk register, a Monte Carlo run,
+     * make or buy, the weighted score of vendors, the grid of stakeholders and the effect of change requests. Each asked
+     * number counts the same; the money of a risk may be one off, the total as many off as there are values, and the
+     * chance and the percents of a change one percent.
+     *
+     * @param array $reference a risk, montecarlo, makebuy, vendors, stakeholders or change model with the ask list
      * @param array $answer a model of the same kind with the answer
      * @return array fraction, right, total, wrong (the keys that were not right) and keys (all that were asked)
      */
@@ -288,6 +337,8 @@ class process_check {
             'risk' => self::risk_checks($reference, $given),
             'montecarlo' => self::montecarlo_checks($reference, $given),
             'makebuy' => self::makebuy_checks($reference, $given),
+            'stakeholders' => self::stakeholders_checks($reference, $given),
+            'change' => self::change_checks($reference, $given),
             default => self::vendors_checks($reference, $given),
         };
         $wrong = [];
@@ -322,8 +373,13 @@ class process_check {
             $start->cards = array_map(fn($text) => (object)['text' => $text], $shuffled);
         } else if ($model->kind === 'scrum') {
             unset($start->plans);
-        } else if (in_array($model->kind, ['evm', 'risk', 'montecarlo', 'makebuy', 'vendors'], true)) {
+        } else if (in_array($model->kind, ['evm', 'risk', 'montecarlo', 'makebuy', 'vendors', 'stakeholders', 'change'], true)) {
             unset($start->answer);
+        } else if ($model->kind === 'form') {
+            $start->sections = array_map(function ($s) {
+                return (object)array_intersect_key((array)$s, ['title' => 1, 'words' => 1]);
+            }, $start->sections);
+            unset($start->rules);
         } else if ($model->kind === 'story') {
             $start->story = '';
             $start->criteria = '';

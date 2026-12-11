@@ -29,6 +29,7 @@ use qtype_projectlab\local\engine\plan_cpm;
 use qtype_projectlab\local\engine\plan_model;
 use qtype_projectlab\local\engine\process_check;
 use qtype_projectlab\local\engine\process_evm;
+use qtype_projectlab\local\engine\process_govern;
 use qtype_projectlab\local\engine\process_procure;
 use qtype_projectlab\local\engine\process_risk;
 use qtype_projectlab\local\engine\process_model;
@@ -79,11 +80,12 @@ class checker {
 
     /** @var string[][] The kinds each check that is not one of UML works with. */
     public const KINDS = [self::WBS => ['wbs'], self::CPM => ['schedule'], self::GANTT => ['schedule'],
-        self::CARDS => ['order', 'sort'], self::SCRUM => ['scrum'], self::DOC => ['story'], self::EVM => ['evm'],
-        self::RISK => ['risk', 'montecarlo', 'makebuy', 'vendors']];
+        self::CARDS => ['order', 'sort'], self::SCRUM => ['scrum'], self::DOC => ['story', 'form'], self::EVM => ['evm'],
+        self::RISK => ['risk', 'montecarlo', 'makebuy', 'vendors', 'stakeholders', 'change']];
 
     /** @var string[] The prefix of the strings that name the values of each kind of the check risk. */
-    public const VALUE_PREFIX = ['risk' => 'risk', 'montecarlo' => 'mc', 'makebuy' => 'mb', 'vendors' => 'vendor'];
+    public const VALUE_PREFIX = ['risk' => 'risk', 'montecarlo' => 'mc', 'makebuy' => 'mb', 'vendors' => 'vendor',
+        'stakeholders' => 'sh', 'change' => 'chg'];
 
     /**
      * Is the check one of a plan rather than of a UML diagram?
@@ -188,6 +190,10 @@ class checker {
                     'buy' => ['fixed' => 0, 'unit' => 60]],
                 'vendors' => ['criteria' => [['name' => 'Price', 'weight' => 5], ['name' => 'Quality', 'weight' => 3]],
                     'vendors' => [['name' => 'Vendor A', 'scores' => [3, 3]], ['name' => 'Vendor B', 'scores' => [3, 3]]]],
+                'form' => ['sections' => [['title' => 'Section 1', 'words' => 5]]],
+                'stakeholders' => ['people' => [['name' => 'Stakeholder 1', 'power' => 5, 'interest' => 5]]],
+                'change' => ['base' => ['days' => 100, 'cost' => 100000],
+                    'requests' => [['name' => 'Request 1', 'days' => 2, 'cost' => 1000]]],
             ];
             return json_encode($head + ($more[$kind] ?? []));
         }
@@ -294,6 +300,12 @@ class checker {
             $values = process_risk::simulate($reference);
         } else if ($kind === 'makebuy') {
             $values = process_procure::make_buy($reference);
+        } else if ($kind === 'stakeholders') {
+            $result = process_govern::grid($reference);
+            $values = ['quadrant' => array_column($result['rows'], 'quadrant'), 'closely' => $result['closely'],
+                'top' => $result['top']];
+        } else if ($kind === 'change') {
+            $values = process_govern::impact($reference);
         } else {
             $result = process_procure::rate($reference);
             $values = ['totals' => $result['totals'], 'best' => $result['best']];

@@ -38,6 +38,7 @@ namespace qtype_projectlab\local\engine;
  * @covers     \qtype_projectlab\local\engine\process_evm
  * @covers     \qtype_projectlab\local\engine\process_risk
  * @covers     \qtype_projectlab\local\engine\process_procure
+ * @covers     \qtype_projectlab\local\engine\process_govern
  */
 final class vectors_test extends \basic_testcase {
     /**
@@ -271,6 +272,8 @@ final class vectors_test extends \basic_testcase {
             'montecarlo' => fn($model) => process_risk::simulate($model),
             'makebuy' => fn($model) => process_procure::make_buy($model),
             'vendors' => fn($model) => process_procure::rate($model),
+            'stakeholders' => fn($model) => process_govern::grid($model),
+            'change' => fn($model) => process_govern::impact($model),
         ];
         foreach ($families as $kind => $compute) {
             foreach ($vectors[$kind] as $i => $case) {
@@ -279,6 +282,11 @@ final class vectors_test extends \basic_testcase {
                     $answer = $case['model'] + ['answer' => $one['answer']];
                     $same($one['grade'], process_check::grade_risk($case['model'], $answer), "$kind $i answer $j");
                 }
+            }
+        }
+        foreach ($vectors['forms'] as $i => $case) {
+            foreach ($case['answers'] as $j => $one) {
+                $same($one['grade'], process_check::grade_doc($case['reference'], $one['answer']), "form $i answer $j");
             }
         }
         foreach ($vectors['stories'] as $i => $case) {

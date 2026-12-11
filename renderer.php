@@ -311,7 +311,12 @@ class qtype_projectlab_renderer extends qtype_renderer {
     protected function doc_feedback(array $check): string {
         $lines = [];
         foreach ($check['checks'] as $key => $met) {
-            $detail = get_string('proc_check_' . $key, 'filter_projectlab');
+            if (str_starts_with($key, 'section_')) {
+                $title = s($check['titles'][(int)substr($key, 8) - 1]);
+                $detail = get_string('form_section', 'filter_projectlab', $title);
+            } else {
+                $detail = get_string('proc_check_' . $key, 'filter_projectlab');
+            }
             $lines[] = get_string($met ? 'feedback_met' : 'feedback_notmet', 'qtype_projectlab', $detail);
         }
         if ($check['vague']) {

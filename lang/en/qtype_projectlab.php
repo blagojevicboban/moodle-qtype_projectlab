@@ -40,11 +40,11 @@ $string['badresponse'] = 'The diagram of the response cannot be read.';
 $string['budget'] = 'Largest cost of shortening';
 $string['budget_help'] = 'The sum of days saved times the cost per day of each activity. Leave it empty for no limit.';
 $string['check_cpm'] = 'Fill in the numbers of a network (critical path)';
-$string['check_doc_lint'] = 'Write a user story with acceptance criteria';
+$string['check_doc_lint'] = 'Write a user story or fill in a form';
 $string['check_evm'] = 'Work out earned value (CPI, SPI, forecast)';
 $string['check_gantt_target'] = 'Change a schedule to meet a target';
 $string['check_order_sort'] = 'Put cards in order or into categories';
-$string['check_risk'] = 'Work out risks, a simulation or procurement values';
+$string['check_risk'] = 'Work out risks, procurement, stakeholders or change requests';
 $string['check_scrum_sim'] = 'Plan a Scrum sprint';
 $string['check_uml_errors'] = 'Find and correct the errors of a diagram';
 $string['check_uml_match'] = 'Draw or complete a diagram';
@@ -61,11 +61,11 @@ Network: the activities of the correct diagram are given and the student fills i
 
 Schedule target: the student gets the starting schedule and shortens and delays activities; the correct diagram is one solution.
 
-Cards, sprint and user story: the exercise is written in the correct diagram only; the student gets it without the solution.
+Cards, sprint, user story and form: the exercise is written in the correct diagram only; the student gets it without the solution.
 
 Earned value: the periods with planned value, earned value and actual cost are given; the student works out the asked indices and the forecast. Which ones, and how the forecast is worked out, is written in the correct diagram.
 
-Risks and procurement: the register, the schedule with estimates, the costs or the matrix are given; the student works out the asked values. Which ones is written in the correct diagram.';
+Risks, procurement, stakeholders and change requests: the register, the schedule with estimates, the costs, the matrix, the grid or the baseline with its requests are given; the student works out the asked values. Which ones is written in the correct diagram.';
 $string['columns'] = 'Asked columns';
 $string['columns_help'] = 'The duration of the project is always asked as well.';
 $string['copyreference'] = 'Copy the correct diagram into the starting one';
@@ -112,10 +112,12 @@ $string['forbidden'] = 'Forbidden names';
 $string['forbidden_help'] = 'One name per line. An element with such a name costs the weight of an element.';
 $string['gradingheader'] = 'Grading';
 $string['kind_activity'] = 'Activity diagram';
+$string['kind_change'] = 'Change requests against a baseline';
 $string['kind_class'] = 'Class diagram';
 $string['kind_component'] = 'Component diagram';
 $string['kind_deployment'] = 'Deployment diagram';
 $string['kind_evm'] = 'Earned value of a project';
+$string['kind_form'] = 'Form of sections (charter, minutes, report)';
 $string['kind_makebuy'] = 'Make or buy';
 $string['kind_montecarlo'] = 'Monte Carlo simulation of a schedule';
 $string['kind_order'] = 'Cards to put in order';
@@ -124,6 +126,7 @@ $string['kind_schedule'] = 'Schedule of activities';
 $string['kind_scrum'] = 'Scrum sprint';
 $string['kind_sequence'] = 'Sequence diagram';
 $string['kind_sort'] = 'Cards to sort into categories';
+$string['kind_stakeholders'] = 'Stakeholders: power and interest grid';
 $string['kind_story'] = 'User story';
 $string['kind_usecase'] = 'Use case diagram';
 $string['kind_vendors'] = 'Weighted matrix of vendors';

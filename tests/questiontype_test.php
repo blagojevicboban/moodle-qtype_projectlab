@@ -56,7 +56,8 @@ final class questiontype_test extends \advanced_testcase {
         $questions = $generator->get_plugin_generator('core_question');
         $category = $questions->create_question_category(['contextid' => \context_module::instance($quiz->cmid)->id]);
         $created = [];
-        foreach (['match', 'errors', 'wbs', 'cpm', 'gantt', 'cards', 'scrum', 'story', 'evm', 'risk'] as $which) {
+        $all = ['match', 'errors', 'wbs', 'cpm', 'gantt', 'cards', 'scrum', 'story', 'evm', 'risk', 'form', 'stakeholders'];
+        foreach ($all as $which) {
             $question = $questions->create_question('projectlab', $which, ['category' => $category->id]);
             quiz_add_quiz_question($question->id, $quiz);
             $created[$which] = \question_bank::load_question($question->id);
@@ -168,6 +169,11 @@ final class questiontype_test extends \advanced_testcase {
         $nomoney['ask'] = ['emv', 'total'];
         $nomoney['risks'] = [['name' => 'A', 'p' => 1, 'i' => 1]];
         $this->assertSame(['referencediagram'], $plan('risk', ['referencediagram' => json_encode($nomoney)]));
+        $this->assertSame([], $plan('stakeholders', []));
+        // A form without any example text is not written yet.
+        $bare = (array)json_decode($helper->get_projectlab_question_form_data_form()->referencediagram);
+        $bare['sections'] = [['title' => 'A', 'words' => 2]];
+        $this->assertSame(['referencediagram'], $plan('form', ['referencediagram' => json_encode($bare)]));
         $this->assertSame(['diagramkind'], $errors(['diagramkind' => 'story']));
     }
 
@@ -181,7 +187,7 @@ final class questiontype_test extends \advanced_testcase {
         $this->setAdminUser();
         [, $questions] = $this->make_quiz();
         $format = new \qformat_xml();
-        foreach (['errors', 'cpm', 'gantt', 'cards', 'scrum', 'story', 'evm', 'risk'] as $which) {
+        foreach (['errors', 'cpm', 'gantt', 'cards', 'scrum', 'story', 'evm', 'risk', 'form', 'stakeholders'] as $which) {
             $questiondata = \question_bank::load_question_data($questions[$which]->id);
             $xml = $format->writequestion($questiondata);
             $imported = $format->readquestions(explode("\n", "<quiz>{$xml}</quiz>"));
@@ -237,7 +243,7 @@ final class questiontype_test extends \advanced_testcase {
             return (array)$r;
         }, $records));
         $after = $DB->get_records('qtype_projectlab_options', null, 'id');
-        $this->assertCount(10, $before);
+        $this->assertCount(12, $before);
         $this->assertEquals($strip($before), $strip($after));
     }
 }

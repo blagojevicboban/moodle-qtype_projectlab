@@ -40,11 +40,11 @@ $string['badresponse'] = 'Dijagram odgovora ne može da se pročita.';
 $string['budget'] = 'Najveći trošak skraćivanja';
 $string['budget_help'] = 'Zbir skraćenih dana puta trošak po danu svake aktivnosti. Ostavite prazno ako nema ograničenja.';
 $string['check_cpm'] = 'Popuniti brojeve mreže (kritični put)';
-$string['check_doc_lint'] = 'Napisati korisničku priču sa kriterijumima prihvatanja';
+$string['check_doc_lint'] = 'Napisati korisničku priču ili popuniti obrazac';
 $string['check_evm'] = 'Izračunati zarađenu vrednost (CPI, SPI, prognozu)';
 $string['check_gantt_target'] = 'Izmeniti plan da dostigne cilj';
 $string['check_order_sort'] = 'Poređati kartice ili ih razvrstati';
-$string['check_risk'] = 'Izračunati rizike, simulaciju ili vrednosti nabavke';
+$string['check_risk'] = 'Izračunati rizike, nabavku, zainteresovane strane ili zahteve za promenu';
 $string['check_scrum_sim'] = 'Isplanirati Scrum sprint';
 $string['check_uml_errors'] = 'Pronalaženje i ispravljanje grešaka u dijagramu';
 $string['check_uml_match'] = 'Crtanje ili dopuna dijagrama';
@@ -61,11 +61,11 @@ Mreža: date su aktivnosti tačnog dijagrama, a učenik popunjava brojeve.
 
 Cilj plana: učenik dobija početni plan i skraćuje i odlaže aktivnosti; tačan dijagram je jedno rešenje.
 
-Kartice, sprint i korisnička priča: zadatak se piše samo u tačnom dijagramu; učenik ga dobija bez rešenja.
+Kartice, sprint, korisnička priča i obrazac: zadatak se piše samo u tačnom dijagramu; učenik ga dobija bez rešenja.
 
 Zarađena vrednost: zadati su periodi sa planiranom vrednošću, zarađenom vrednošću i stvarnim troškom; učenik računa tražene indekse i prognozu. Koji se traže i kako se računa prognoza piše u tačnom dijagramu.
 
-Rizici i nabavke: dati su registar, raspored sa procenama, troškovi ili matrica; učenik računa tražene vrednosti. Koje, piše u tačnom dijagramu.';
+Rizici, nabavke, zainteresovane strane i zahtevi za promenu: dati su registar, raspored sa procenama, troškovi, matrica, mreža ili osnovni plan sa zahtevima; učenik računa tražene vrednosti. Koje, piše u tačnom dijagramu.';
 $string['columns'] = 'Kolone koje se popunjavaju';
 $string['columns_help'] = 'Trajanje projekta se uvek pita.';
 $string['copyreference'] = 'Kopiraj tačan dijagram u početni';
@@ -112,10 +112,12 @@ $string['forbidden'] = 'Zabranjena imena';
 $string['forbidden_help'] = 'Po jedno ime u redu. Element sa takvim imenom oduzima težinu elementa.';
 $string['gradingheader'] = 'Ocenjivanje';
 $string['kind_activity'] = 'Dijagram aktivnosti';
+$string['kind_change'] = 'Zahtevi za promenu osnovnog plana';
 $string['kind_class'] = 'Dijagram klasa';
 $string['kind_component'] = 'Dijagram komponenti';
 $string['kind_deployment'] = 'Dijagram raspoređivanja';
 $string['kind_evm'] = 'Zarađena vrednost projekta';
+$string['kind_form'] = 'Obrazac sa odeljcima (povelja, zapisnik, izveštaj)';
 $string['kind_makebuy'] = 'Napraviti ili kupiti';
 $string['kind_montecarlo'] = 'Monte Karlo simulacija rasporeda';
 $string['kind_order'] = 'Kartice za ređanje';
@@ -124,6 +126,7 @@ $string['kind_schedule'] = 'Plan aktivnosti';
 $string['kind_scrum'] = 'Scrum sprint';
 $string['kind_sequence'] = 'Dijagram sekvence';
 $string['kind_sort'] = 'Kartice za razvrstavanje';
+$string['kind_stakeholders'] = 'Zainteresovane strane: mreža moći i interesa';
 $string['kind_story'] = 'Korisnička priča';
 $string['kind_usecase'] = 'Dijagram slučajeva upotrebe';
 $string['kind_vendors'] = 'Težinska matrica ponuđača';

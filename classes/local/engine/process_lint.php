@@ -185,4 +185,43 @@ class process_lint {
         $vague = array_values(array_filter(self::VAGUE, fn($word) => self::has_word($all, $word)));
         return ['checks' => $checks, 'complete' => $complete, 'bad' => $bad, 'missing' => $missing, 'vague' => $vague];
     }
+
+    /**
+     * The words of a text: the pieces between spaces and line ends that have a letter or a digit.
+     *
+     * @param mixed $text
+     * @return int
+     */
+    private static function count_words($text): int {
+        $pieces = preg_split('/[ \n]+/', self::normalize(is_string($text) ? $text : ''), -1, PREG_SPLIT_NO_EMPTY);
+        return count(array_filter($pieces, fn($piece) => preg_match('/[a-z0-9]/', $piece)));
+    }
+
+    /**
+     * Check a form of sections: every section needs enough words, the required terms must be used somewhere, and the words
+     * that cannot be tested are pointed out.
+     *
+     * @param array $reference the sections (title, words) and the rules (terms)
+     * @param array $answer the texts of the sections, in their order
+     * @return array checks (section_1 and so on, and terms), words, titles, missing, vague
+     */
+    public static function lint_form(array $reference, array $answer): array {
+        $texts = [];
+        $words = [];
+        $checks = [];
+        foreach ($reference['sections'] as $i => $section) {
+            $text = $answer['sections'][$i]['text'] ?? '';
+            $texts[] = is_string($text) ? $text : '';
+            $words[] = self::count_words($text);
+            $checks['section_' . ($i + 1)] = $words[$i] >= ($section['words'] ?? 1);
+        }
+        $all = self::normalize(implode("\n", $texts));
+        $terms = $reference['rules']['terms'] ?? [];
+        $missing = array_values(array_filter($terms, fn($term) => !self::has_word($all, trim(self::normalize($term)))));
+        if ($terms) {
+            $checks['terms'] = !$missing;
+        }
+        return ['checks' => $checks, 'words' => $words, 'titles' => array_column($reference['sections'], 'title'),
+            'missing' => $missing, 'vague' => array_values(array_filter(self::VAGUE, fn($word) => self::has_word($all, $word)))];
+    }
 }

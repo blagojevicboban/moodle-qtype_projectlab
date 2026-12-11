@@ -285,9 +285,14 @@ class qtype_projectlab_edit_form extends question_edit_form {
             // An exercise of earned value with nothing but zeros has not been written yet.
             return (bool)array_filter($model->periods, fn($p) => $p->pv || ($p->ev ?? 0) || ($p->ac ?? 0));
         }
-        if (isset($model->risks) || isset($model->quantity) || isset($model->vendors)) {
-            // Risks, make or buy and a matrix of vendors cannot be valid without content.
+        $content = ['risks', 'quantity', 'vendors', 'people', 'requests'];
+        if (array_filter($content, fn($field) => isset($model->$field))) {
+            // These cannot be valid without content.
             return true;
+        }
+        if (isset($model->sections)) {
+            // A form is written when a section has a text to be the example.
+            return (bool)array_filter($model->sections, fn($s) => trim($s->text ?? '') !== '');
         }
         return (bool)($model->elements ?? $model->items ?? $model->activities ?? $model->cards ?? []);
     }

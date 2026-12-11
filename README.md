@@ -2,7 +2,7 @@
 
 ProjectLab is a family of three plugins: `filter_projectlab` (diagrams and calculations in the browser), `tiny_projectlab` (a TinyMCE button) and `qtype_projectlab` (quiz questions graded on the server).
 
-**Status:** 0.7.0 alpha. Requires the ProjectLab filter.
+**Status:** 0.8.0 alpha. Requires the ProjectLab filter.
 
 Two checks on class, use case, sequence, activity, component and deployment diagrams:
 

@@ -224,6 +224,15 @@ final class question_test extends \qbehaviour_walkthrough_test_base {
                     ['name' => 'Server delivered late', 'p' => 2, 'i' => 2, 'prob' => 20, 'cost' => 4000]],
                 'answer' => ['score' => [12, 12, 4], 'emv' => [6000, 7500, 1000], 'top' => 2]],
                 '/Correct values: 6 of 7\./', '/"emv":\[6000/'],
+            'form' => [['schema' => 'projectlab-doc-v1', 'kind' => 'form', 'rules' => ['terms' => ['scope']], 'sections' => [
+                ['title' => 'Purpose', 'words' => 4, 'text' => 'The library needs a web catalogue.'],
+                ['title' => 'Scope', 'words' => 3, 'text' => 'Short.']]],
+                '/Not met, Section Scope has enough words/', '/The library needs/'],
+            'stakeholders' => [['schema' => 'projectlab-govern-v1', 'kind' => 'stakeholders',
+                'ask' => ['quadrant', 'closely', 'top'], 'people' => [['name' => 'Director', 'power' => 10, 'interest' => 4],
+                    ['name' => 'Readers', 'power' => 3, 'interest' => 9], ['name' => 'Librarian', 'power' => 9, 'interest' => 8]],
+                'answer' => ['quadrant' => ['satisfied', 'informed', 'monitor'], 'closely' => 1, 'top' => 3]],
+                '/Correct values: 4 of 5\./', '/"quadrant":\["satisfied"/'],
         ];
         foreach ($cases as $which => [$response, $feedback, $secret]) {
             $question = \test_question_maker::make_question('projectlab', $which);
