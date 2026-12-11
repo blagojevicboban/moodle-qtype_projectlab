@@ -28,6 +28,7 @@ require_once($CFG->dirroot . '/question/type/questionbase.php');
 
 use qtype_projectlab\local\checker;
 use qtype_projectlab\local\engine\plan_model;
+use qtype_projectlab\local\engine\process_check;
 
 /**
  * A ProjectLab question: the response is the diagram of the student as JSON; the server compares it.
@@ -88,6 +89,11 @@ class qtype_projectlab_question extends question_graded_automatically {
      * @return string JSON
      */
     public function start(): string {
+        // A process exercise starts from the correct one, with the solution taken out.
+        if (checker::is_process($this->checktype)) {
+            $reference = checker::diagram($this->referencediagram);
+            return $reference ? json_encode(process_check::start_of($reference)) : checker::blank($this->kind());
+        }
         return checker::diagram($this->startdiagram) ? $this->startdiagram : checker::blank($this->kind());
     }
 
@@ -120,7 +126,17 @@ class qtype_projectlab_question extends question_graded_automatically {
         if ($this->checktype === checker::CPM) {
             return checker::cpm_answer($response['answer'] ?? null) !== null;
         }
-        return checker::diagram($response['answer'] ?? null, $this->kind()) !== null;
+        $model = checker::diagram($response['answer'] ?? null, $this->kind());
+        if ($model === null) {
+            return false;
+        }
+        if ($this->checktype === checker::SCRUM) {
+            return !empty($model->plans[0]);
+        }
+        if ($this->checktype === checker::DOC) {
+            return trim(($model->story ?? '') . ($model->criteria ?? '')) !== '';
+        }
+        return true;
     }
 
     /**
@@ -161,6 +177,17 @@ class qtype_projectlab_question extends question_graded_automatically {
         $model = checker::diagram($response['answer'] ?? null);
         if (!$model) {
             return null;
+        }
+        if ($this->checktype === checker::CARDS) {
+            $cards = array_map(fn($c) => isset($c->category) ? "{$c->text} ({$c->category})" : $c->text, $model->cards);
+            return get_string('summary_plan', 'qtype_projectlab', shorten_text(implode(', ', $cards), 200));
+        }
+        if ($this->checktype === checker::SCRUM) {
+            $plan = implode(', ', $model->plans[0] ?? []);
+            return get_string('summary_plan', 'qtype_projectlab', shorten_text($plan, 200));
+        }
+        if ($this->checktype === checker::DOC) {
+            return shorten_text(trim(($model->story ?? '') . ' ' . ($model->criteria ?? '')), 300);
         }
         if ($model->schema === plan_model::SCHEMA) {
             $list = $model->kind === 'wbs' ? $model->items : $model->activities;

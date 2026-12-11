@@ -25,6 +25,7 @@
 use qtype_projectlab\local\checker;
 use qtype_projectlab\local\engine\plan_check;
 use qtype_projectlab\local\engine\plan_model;
+use qtype_projectlab\local\engine\process_model;
 use qtype_projectlab\local\engine\uml_model;
 
 /**
@@ -52,7 +53,8 @@ class qtype_projectlab_edit_form extends question_edit_form {
         $mform->addElement('select', 'checktype', get_string('checktype', 'qtype_projectlab'), $checks);
         $mform->addHelpButton('checktype', 'checktype', 'qtype_projectlab');
         $kinds = [];
-        foreach (array_merge(array_keys(uml_model::TYPES), plan_model::KINDS) as $kind) {
+        $others = array_merge(...array_values(checker::KINDS));
+        foreach (array_unique(array_merge(array_keys(uml_model::TYPES), $others)) as $kind) {
             $kinds[$kind] = get_string('kind_' . $kind, 'qtype_projectlab');
         }
         $mform->addElement('select', 'diagramkind', get_string('diagramkind', 'qtype_projectlab'), $kinds);
@@ -116,15 +118,16 @@ class qtype_projectlab_edit_form extends question_edit_form {
         $mform->addHelpButton('penaltyweight', 'penaltyweight', 'qtype_projectlab');
 
         // Fields that a check does not use.
-        $uml = [checker::WBS, checker::CPM, checker::GANTT];
+        $process = [checker::CARDS, checker::SCRUM, checker::DOC];
+        $uml = array_merge([checker::WBS, checker::CPM, checker::GANTT], $process);
         foreach (['relationweight', 'memberweight', 'forbidden'] as $field) {
             $mform->hideIf($field, 'checktype', 'in', $uml);
         }
         foreach (['synonyms', 'elementweight', 'penaltyweight'] as $field) {
-            $mform->hideIf($field, 'checktype', 'in', [checker::CPM, checker::GANTT]);
+            $mform->hideIf($field, 'checktype', 'in', array_merge([checker::CPM, checker::GANTT], $process));
         }
         foreach (['startdiagram', 'startdiagrameditor', 'copyreference'] as $field) {
-            $mform->hideIf($field, 'checktype', 'eq', checker::CPM);
+            $mform->hideIf($field, 'checktype', 'in', array_merge([checker::CPM], $process));
         }
     }
 
@@ -174,13 +177,13 @@ class qtype_projectlab_edit_form extends question_edit_form {
         $errors = parent::validation($fromform, $files);
 
         $check = $fromform['checktype'] ?? '';
-        $needed = [checker::WBS => 'wbs', checker::CPM => 'schedule', checker::GANTT => 'schedule'][$check] ?? null;
         $kind = (string)($fromform['diagramkind'] ?? '');
-        if ($needed ? $kind !== $needed : in_array($kind, plan_model::KINDS, true)) {
+        $needed = checker::KINDS[$check] ?? array_keys(uml_model::TYPES);
+        if (!in_array($kind, $needed, true)) {
             $errors['diagramkind'] = get_string('error_checkkind', 'qtype_projectlab');
             return $errors;
         }
-        if ($check === checker::CPM) {
+        if ($check === checker::CPM || checker::is_process($check)) {
             // There is no starting diagram.
             $fromform['startdiagram'] = '';
         }
@@ -235,6 +238,13 @@ class qtype_projectlab_edit_form extends question_edit_form {
         if ($check === checker::CPM) {
             return $errors;
         }
+        if (checker::is_process($check)) {
+            $error = self::process_error($question, $reference);
+            if ($error !== null) {
+                $errors['referencediagram'] = get_string($error, 'qtype_projectlab');
+            }
+            return $errors;
+        }
         if ($check === checker::GANTT) {
             $question->budget = (string)$question->budget === '' ? -1 : (int)$question->budget;
             $full = checker::grade($question, $question->referencediagram);
@@ -268,7 +278,33 @@ class qtype_projectlab_edit_form extends question_edit_form {
      * @return bool
      */
     private static function filled(stdClass $model): bool {
-        return (bool)($model->elements ?? $model->items ?? $model->activities ?? []);
+        if (isset($model->story) || isset($model->criteria)) {
+            return trim(($model->story ?? '') . ($model->criteria ?? '')) !== '';
+        }
+        return (bool)($model->elements ?? $model->items ?? $model->activities ?? $model->cards ?? []);
+    }
+
+    /**
+     * What is wrong with the exercise of a process check.
+     *
+     * @param stdClass $question
+     * @param stdClass $reference
+     * @return string|null a string identifier
+     */
+    private static function process_error(stdClass $question, stdClass $reference): ?string {
+        if (in_array($reference->schema, [process_model::SCHEMA_OF_KIND['order']], true)) {
+            $sort = $reference->kind === 'sort';
+            $categorised = !$sort || count(array_filter($reference->cards, fn($c) => isset($c->category)))
+                === count($reference->cards);
+            if (count($reference->cards) < 2 || ($sort && count($reference->categories) < 2) || !$categorised) {
+                return 'error_cards';
+            }
+        }
+        if ($reference->kind === 'scrum' && !isset($reference->goal->value) && empty($reference->goal->must)) {
+            return 'error_nogoal';
+        }
+        $full = checker::grade($question, $question->referencediagram);
+        return $full && $full['fraction'] === 1000 ? null : 'error_notsolution';
     }
 
     /**

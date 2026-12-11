@@ -31,6 +31,10 @@ namespace qtype_projectlab\local\engine;
  * @covers     \qtype_projectlab\local\engine\plan_model
  * @covers     \qtype_projectlab\local\engine\plan_cpm
  * @covers     \qtype_projectlab\local\engine\plan_check
+ * @covers     \qtype_projectlab\local\engine\process_model
+ * @covers     \qtype_projectlab\local\engine\process_scrum
+ * @covers     \qtype_projectlab\local\engine\process_lint
+ * @covers     \qtype_projectlab\local\engine\process_check
  */
 final class vectors_test extends \basic_testcase {
     /**
@@ -218,6 +222,43 @@ final class vectors_test extends \basic_testcase {
             $reference = $this->plan($case['reference']);
             $result = plan_check::grade_wbs($reference, $this->plan($case['answer']), $start, $case['options']);
             $this->assertEquals($case['result'], $result, "wbs {$i}");
+        }
+    }
+
+    /**
+     * Process models, sprints, card answers and user stories give the same results.
+     */
+    public function test_process(): void {
+        $vectors = $this->load('process-vectors.json');
+        foreach ($vectors['models'] as $case) {
+            [$model, $errors] = process_model::parse($case['raw']);
+            $message = substr($case['raw'], 0, 300);
+            $this->assertSame($case['errors'], $errors, $message);
+            $this->assertSame(empty($case['errors']), $model !== null, $message);
+        }
+        foreach ($vectors['normalize'] as [$text, $expected]) {
+            $this->assertSame($expected, process_lint::normalize($text), $text);
+        }
+        $same = fn($expected, $actual, $message) => $this->assertEquals(
+            json_decode(json_encode($expected), true),
+            json_decode(json_encode($actual), true),
+            $message
+        );
+        foreach ($vectors['starts'] as $case) {
+            $model = json_decode(json_encode($case['model']), false);
+            $same($case['start'], process_check::start_of($model), $case['model']['kind']);
+        }
+        foreach ($vectors['scrum'] as $i => $case) {
+            $same($case['result'], process_scrum::simulate($case['model']), "sprint $i");
+            $same($case['grade'], process_check::grade_scrum($case['model'], $case['model']), "grade $i");
+            $this->assertNull(process_check::grade_scrum($case['model'], ['plans' => []]));
+        }
+        foreach ($vectors['cards'] as $i => $case) {
+            $same($case['grade'], process_check::grade_cards($case['reference'], $case['answer']), "cards $i");
+        }
+        foreach ($vectors['stories'] as $i => $case) {
+            $doc = ['story' => $case['story'], 'criteria' => $case['criteria']];
+            $same($case['grade'], process_check::grade_doc(['rules' => $case['rules']], $doc), "story $i");
         }
     }
 }

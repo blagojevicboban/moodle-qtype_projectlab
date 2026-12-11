@@ -27,6 +27,8 @@ namespace qtype_projectlab\local;
 use qtype_projectlab\local\engine\plan_check;
 use qtype_projectlab\local\engine\plan_cpm;
 use qtype_projectlab\local\engine\plan_model;
+use qtype_projectlab\local\engine\process_check;
+use qtype_projectlab\local\engine\process_model;
 use qtype_projectlab\local\engine\uml_canon;
 use qtype_projectlab\local\engine\uml_model;
 
@@ -53,8 +55,21 @@ class checker {
     /** @var string Change a schedule so that it meets a target. */
     public const GANTT = 'gantt_target';
 
+    /** @var string Put cards in order or into categories. */
+    public const CARDS = 'order_sort';
+
+    /** @var string Choose the content of a sprint. */
+    public const SCRUM = 'scrum_sim';
+
+    /** @var string Write a user story with acceptance criteria. */
+    public const DOC = 'doc_lint';
+
     /** @var string[] All checks. */
-    public const CHECKS = [self::MATCH, self::ERRORS, self::WBS, self::CPM, self::GANTT];
+    public const CHECKS = [self::MATCH, self::ERRORS, self::WBS, self::CPM, self::GANTT, self::CARDS, self::SCRUM, self::DOC];
+
+    /** @var string[][] The kinds each check that is not one of UML works with. */
+    public const KINDS = [self::WBS => ['wbs'], self::CPM => ['schedule'], self::GANTT => ['schedule'],
+        self::CARDS => ['order', 'sort'], self::SCRUM => ['scrum'], self::DOC => ['story']];
 
     /**
      * Is the check one of a plan rather than of a UML diagram?
@@ -64,6 +79,16 @@ class checker {
      */
     public static function is_plan(string $checktype): bool {
         return in_array($checktype, [self::WBS, self::CPM, self::GANTT], true);
+    }
+
+    /**
+     * Is the check one of a process exercise?
+     *
+     * @param string $checktype
+     * @return bool
+     */
+    public static function is_process(string $checktype): bool {
+        return in_array($checktype, [self::CARDS, self::SCRUM, self::DOC], true);
     }
 
     /**
@@ -112,14 +137,18 @@ class checker {
     }
 
     /**
-     * Parse the JSON of a UML diagram or of a plan, whichever its schema names.
+     * Parse the JSON of a UML diagram, a plan or a process exercise, whichever its schema names.
      *
      * @param string $json
      * @return array [\stdClass|null $model, string[] $errors]
      */
     public static function parse(string $json): array {
         $decoded = json_decode($json);
-        $plan = is_object($decoded) && ($decoded->schema ?? null) === plan_model::SCHEMA;
+        $schema = is_object($decoded) ? ($decoded->schema ?? null) : null;
+        if (in_array($schema, process_model::SCHEMA_OF_KIND, true)) {
+            return process_model::parse($json);
+        }
+        $plan = $schema === plan_model::SCHEMA;
         return $plan ? plan_model::parse($json) : uml_model::parse($json);
     }
 
@@ -130,6 +159,16 @@ class checker {
      * @return string JSON
      */
     public static function blank(string $kind): string {
+        if (isset(process_model::SCHEMA_OF_KIND[$kind])) {
+            $head = ['schema' => process_model::SCHEMA_OF_KIND[$kind], 'kind' => $kind];
+            $more = [
+                'order' => ['cards' => []],
+                'sort' => ['categories' => [], 'cards' => []],
+                'scrum' => ['sprintDays' => 10, 'capacity' => 20, 'members' => [], 'items' => []],
+                'story' => ['story' => '', 'criteria' => ''],
+            ];
+            return json_encode($head + ($more[$kind] ?? []));
+        }
         if (in_array($kind, plan_model::KINDS, true)) {
             $list = $kind === 'wbs' ? 'items' : 'activities';
             return json_encode(['schema' => plan_model::SCHEMA, 'kind' => $kind, $list => []]);
@@ -219,6 +258,9 @@ class checker {
             return null;
         }
         $start = self::diagram($question->startdiagram, $reference->kind);
+        if (self::is_process($question->checktype)) {
+            return self::grade_process($question->checktype, $reference, $given);
+        }
         $options = self::options($question);
         if ($question->checktype === self::GANTT) {
             $options = ['target' => (int)$question->targetdays, 'budget' => (int)$question->budget];
@@ -233,5 +275,25 @@ class checker {
             return $start ? uml_canon::grade_errors($reference, $start, $given, $options) : null;
         }
         return uml_canon::grade_match($reference, $given, $start, $options);
+    }
+
+    /**
+     * Grade a process exercise.
+     *
+     * @param string $checktype
+     * @param \stdClass $reference
+     * @param \stdClass $given of the same kind
+     * @return array|null
+     */
+    private static function grade_process(string $checktype, \stdClass $reference, \stdClass $given): ?array {
+        $reference = json_decode(json_encode($reference), true);
+        $given = json_decode(json_encode($given), true);
+        if ($checktype === self::CARDS) {
+            return process_check::grade_cards($reference, $given);
+        }
+        if ($checktype === self::SCRUM) {
+            return process_check::grade_scrum($reference, $given);
+        }
+        return process_check::grade_doc($reference, $given);
     }
 }

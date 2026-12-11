@@ -40,7 +40,10 @@ $string['badresponse'] = 'Dijagram odgovora ne može da se pročita.';
 $string['budget'] = 'Najveći trošak skraćivanja';
 $string['budget_help'] = 'Zbir skraćenih dana puta trošak po danu svake aktivnosti. Ostavite prazno ako nema ograničenja.';
 $string['check_cpm'] = 'Popuniti brojeve mreže (kritični put)';
+$string['check_doc_lint'] = 'Napisati korisničku priču sa kriterijumima prihvatanja';
 $string['check_gantt_target'] = 'Izmeniti plan da dostigne cilj';
+$string['check_order_sort'] = 'Poređati kartice ili ih razvrstati';
+$string['check_scrum_sim'] = 'Isplanirati Scrum sprint';
 $string['check_uml_errors'] = 'Pronalaženje i ispravljanje grešaka u dijagramu';
 $string['check_uml_match'] = 'Crtanje ili dopuna dijagrama';
 $string['check_wbs'] = 'Nacrtati ili dopuniti strukturu posla (WBS)';
@@ -54,7 +57,9 @@ WBS: struktura se poredi sa tačnom.
 
 Mreža: date su aktivnosti tačnog dijagrama, a učenik popunjava brojeve.
 
-Cilj plana: učenik dobija početni plan i skraćuje i odlaže aktivnosti; tačan dijagram je jedno rešenje.';
+Cilj plana: učenik dobija početni plan i skraćuje i odlaže aktivnosti; tačan dijagram je jedno rešenje.
+
+Kartice, sprint i korisnička priča: zadatak se piše samo u tačnom dijagramu; učenik ga dobija bez rešenja.';
 $string['columns'] = 'Kolone koje se popunjavaju';
 $string['columns_help'] = 'Trajanje projekta se uvek pita.';
 $string['copyreference'] = 'Kopiraj tačan dijagram u početni';
@@ -62,16 +67,19 @@ $string['correctdiagram'] = 'Tačan dijagram';
 $string['diagramkind'] = 'Vrsta dijagrama';
 $string['diagramlabel'] = 'Vaš dijagram';
 $string['elementweight'] = 'Težina elementa';
+$string['error_cards'] = 'Unesite najmanje dve kartice; za razvrstavanje su potrebne dve kategorije i kategorija za svaku karticu.';
 $string['error_checkkind'] = 'Ovoj proveri treba druga vrsta dijagrama.';
 $string['error_columns'] = 'Izaberite bar jednu kolonu.';
 $string['error_diagram'] = 'Ovo nije ProjectLab dijagram ({$a}).';
 $string['error_kind'] = 'Dijagram nije vrste koja je izabrana gore.';
 $string['error_nodefects'] = 'Početni dijagram nema grešaka u odnosu na tačan.';
 $string['error_nofaulty'] = 'Nacrtajte dijagram sa greškama koje učenik treba da ispravi.';
+$string['error_nogoal'] = 'Zadajte cilj sprinta: red „goal” ili „must”.';
 $string['error_noproblem'] = 'Unesite plan koji učenik dobija.';
 $string['error_noreference'] = 'Nacrtajte tačan dijagram.';
 $string['error_notfull'] = 'Tačan dijagram ne bi dobio sve poene: proverite težine, zabranjena imena i početni dijagram.';
 $string['error_nothingtodo'] = 'Početni plan već ispunjava sve zahteve.';
+$string['error_notsolution'] = 'Primer rešenja ne bi dobio sve bodove.';
 $string['error_notsolved'] = 'Tačan plan ne ispunjava zahteve ili menja više od trajanja (ne ispod najkraćeg) i odlaganja.';
 $string['error_number'] = 'Unesite ceo broj.';
 $string['error_synonyms'] = 'Svaki red pišite kao Ime = drugo ime, drugo ime.';
@@ -84,12 +92,14 @@ $string['feedback_gantt_changed'] = 'Smeju se menjati samo trajanja (ne ispod na
 $string['feedback_gantt_duration'] = 'trajanje projekta: {$a}';
 $string['feedback_gantt_overload'] = 'dana preopterećenja resursa: {$a}';
 $string['feedback_met'] = 'Ispunjeno, {$a}';
+$string['feedback_misplaced'] = 'Na pogrešnom mestu: {$a}';
 $string['feedback_missing_element'] = 'Elemenata koji nedostaju: {$a}';
 $string['feedback_missing_item'] = 'Nedostajućih stavki: {$a}';
 $string['feedback_missing_member'] = 'Atributa i operacija koji nedostaju: {$a}';
 $string['feedback_missing_relation'] = 'Veza koje nedostaju: {$a}';
 $string['feedback_notmet'] = 'Nije ispunjeno, {$a}';
 $string['feedback_rule'] = 'Obim posla stavke {$a} nije zbir njenih delova (pravilo 100%)';
+$string['feedback_sprint'] = 'Planirano bodova: {$a->committed}. Završeno: {$a->points}. Vrednost: {$a->value}.';
 $string['feedback_wrong'] = '{$a->item}: pogrešno ({$a->aspects})';
 $string['forbidden'] = 'Zabranjena imena';
 $string['forbidden_help'] = 'Po jedno ime u redu. Element sa takvim imenom oduzima težinu elementa.';
@@ -98,8 +108,12 @@ $string['kind_activity'] = 'Dijagram aktivnosti';
 $string['kind_class'] = 'Dijagram klasa';
 $string['kind_component'] = 'Dijagram komponenti';
 $string['kind_deployment'] = 'Dijagram raspoređivanja';
+$string['kind_order'] = 'Kartice za ređanje';
 $string['kind_schedule'] = 'Plan aktivnosti';
+$string['kind_scrum'] = 'Scrum sprint';
 $string['kind_sequence'] = 'Dijagram sekvence';
+$string['kind_sort'] = 'Kartice za razvrstavanje';
+$string['kind_story'] = 'Korisnička priča';
 $string['kind_usecase'] = 'Dijagram slučajeva upotrebe';
 $string['kind_wbs'] = 'Struktura podele posla (WBS)';
 $string['memberweight'] = 'Težina atributa ili operacije';
@@ -107,7 +121,7 @@ $string['penaltyweight'] = 'Cena viška ili nove greške';
 $string['penaltyweight_help'] = 'Deo težine tačne stavke koji oduzima suvišan element, veza ili član, odnosno nova greška.';
 $string['pleasedraw'] = 'Dajte odgovor: nacrtajte, izmenite ili popunite.';
 $string['pluginname'] = 'ProjectLab';
-$string['pluginname_help'] = 'UML dijagrami za crtanje, dopunu ili ispravku, strukture posla, kritični putevi i planovi koji treba da dostignu cilj; sve se proverava na serveru.';
+$string['pluginname_help'] = 'UML dijagrami za crtanje, dopunu ili ispravku, strukture posla, kritični putevi i planovi koji treba da dostignu cilj; sve se proverava na serveru. Proverava i ređanje i razvrstavanje kartica, plan Scrum sprinta i korisničke priče.';
 $string['pluginnameadding'] = 'Dodavanje ProjectLab pitanja';
 $string['pluginnameediting'] = 'Izmena ProjectLab pitanja';
 $string['pluginnamesummary'] = 'UML dijagram, struktura posla, kritični put ili cilj plana.';

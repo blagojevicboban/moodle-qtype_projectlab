@@ -56,7 +56,7 @@ final class questiontype_test extends \advanced_testcase {
         $questions = $generator->get_plugin_generator('core_question');
         $category = $questions->create_question_category(['contextid' => \context_module::instance($quiz->cmid)->id]);
         $created = [];
-        foreach (['match', 'errors', 'wbs', 'cpm', 'gantt'] as $which) {
+        foreach (['match', 'errors', 'wbs', 'cpm', 'gantt', 'cards', 'scrum', 'story'] as $which) {
             $question = $questions->create_question('projectlab', $which, ['category' => $category->id]);
             quiz_add_quiz_question($question->id, $quiz);
             $created[$which] = \question_bank::load_question($question->id);
@@ -144,6 +144,18 @@ final class questiontype_test extends \advanced_testcase {
         // Nothing to do, and a solution that does not reach the target.
         $this->assertSame(['startdiagram'], $plan('gantt', ['targetdays' => '7']));
         $this->assertSame(['referencediagram'], $plan('gantt', ['targetdays' => '5']));
+
+        // The checks of processes.
+        $this->assertSame([], $plan('cards', []));
+        $this->assertSame(['diagramkind'], $plan('cards', ['diagramkind' => 'scrum']));
+        $this->assertSame(['referencediagram'], $plan('cards', ['referencediagram' => checker::blank('sort')]));
+        $this->assertSame([], $plan('scrum', []));
+        $nogoal = (array)json_decode($helper->get_projectlab_question_form_data_scrum()->referencediagram);
+        unset($nogoal['goal']);
+        $this->assertSame(['referencediagram'], $plan('scrum', ['referencediagram' => json_encode($nogoal)]));
+        $this->assertSame([], $plan('story', []));
+        $this->assertSame(['referencediagram'], $plan('story', ['referencediagram' => checker::blank('story')]));
+        $this->assertSame(['diagramkind'], $errors(['diagramkind' => 'story']));
     }
 
     /**
@@ -156,7 +168,7 @@ final class questiontype_test extends \advanced_testcase {
         $this->setAdminUser();
         [, $questions] = $this->make_quiz();
         $format = new \qformat_xml();
-        foreach (['errors', 'cpm', 'gantt'] as $which) {
+        foreach (['errors', 'cpm', 'gantt', 'cards', 'scrum', 'story'] as $which) {
             $questiondata = \question_bank::load_question_data($questions[$which]->id);
             $xml = $format->writequestion($questiondata);
             $imported = $format->readquestions(explode("\n", "<quiz>{$xml}</quiz>"));
@@ -212,7 +224,7 @@ final class questiontype_test extends \advanced_testcase {
             return (array)$r;
         }, $records));
         $after = $DB->get_records('qtype_projectlab_options', null, 'id');
-        $this->assertCount(5, $before);
+        $this->assertCount(8, $before);
         $this->assertEquals($strip($before), $strip($after));
     }
 }

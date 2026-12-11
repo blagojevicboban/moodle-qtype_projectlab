@@ -57,6 +57,8 @@ class qtype_projectlab_renderer extends qtype_renderer {
                 'answer' => checker::cpm_answer($answer) ?? (object)[]];
         } else if ($question->checktype === checker::GANTT && !$options->readonly) {
             $task = ['type' => 'lock', 'start' => json_decode($question->start())];
+        } else if (checker::is_process($question->checktype) && !$options->readonly) {
+            $task = ['type' => 'answer'];
         }
 
         $output = html_writer::div($question->format_questiontext($qa), 'qtext');
@@ -135,6 +137,15 @@ class qtype_projectlab_renderer extends qtype_renderer {
         }
         if ($question->checktype === checker::WBS) {
             return $this->wbs_feedback($check);
+        }
+        if ($question->checktype === checker::CARDS) {
+            return $this->cards_feedback($check);
+        }
+        if ($question->checktype === checker::SCRUM) {
+            return $this->scrum_feedback($check);
+        }
+        if ($question->checktype === checker::DOC) {
+            return $this->doc_feedback($check);
         }
         if ($question->checktype === checker::ERRORS) {
             return html_writer::tag('p', get_string('feedback_errors', 'qtype_projectlab', [
@@ -244,6 +255,50 @@ class qtype_projectlab_renderer extends qtype_renderer {
         }
         if ($missing) {
             $lines[] = get_string('feedback_missing_item', 'qtype_projectlab', $missing);
+        }
+        return $this->differences($lines);
+    }
+
+    /**
+     * How many cards are right and which are not.
+     *
+     * @param array $check
+     * @return string
+     */
+    protected function cards_feedback(array $check): string {
+        $lines = array_map(fn($text) => get_string('feedback_misplaced', 'qtype_projectlab', s($text)), $check['wrong']);
+        return html_writer::tag('p', get_string('feedback_cpm', 'qtype_projectlab', $check)) . $this->differences($lines);
+    }
+
+    /**
+     * Which rules and goals of the sprint are met.
+     *
+     * @param array $check
+     * @return string
+     */
+    protected function scrum_feedback(array $check): string {
+        $lines = [];
+        foreach ($check['met'] as $key => $met) {
+            $detail = get_string('proc_met_' . $key, 'filter_projectlab');
+            $lines[] = get_string($met ? 'feedback_met' : 'feedback_notmet', 'qtype_projectlab', $detail);
+        }
+        return html_writer::tag('p', get_string('feedback_sprint', 'qtype_projectlab', $check)) . $this->differences($lines);
+    }
+
+    /**
+     * Which checks of the story pass.
+     *
+     * @param array $check
+     * @return string
+     */
+    protected function doc_feedback(array $check): string {
+        $lines = [];
+        foreach ($check['checks'] as $key => $met) {
+            $detail = get_string('proc_check_' . $key, 'filter_projectlab');
+            $lines[] = get_string($met ? 'feedback_met' : 'feedback_notmet', 'qtype_projectlab', $detail);
+        }
+        if ($check['vague']) {
+            $lines[] = get_string('proc_vague', 'filter_projectlab', s(implode(', ', $check['vague'])));
         }
         return $this->differences($lines);
     }

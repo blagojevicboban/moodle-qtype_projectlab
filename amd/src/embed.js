@@ -26,20 +26,28 @@ import Notification from 'core/notification';
 import {SCHEMA} from 'filter_projectlab/engine/uml/model';
 import {SCHEMA as PLAN, KINDS as PLANS} from 'filter_projectlab/engine/plan/model';
 import {parseAny} from 'filter_projectlab/engine/parse';
+import {SCHEMA_OF_KIND, blank as blankProcess} from 'filter_projectlab/engine/process/model';
 import {createEditor} from 'filter_projectlab/ui/editor';
 import {draw} from 'filter_projectlab/viewer';
 
 const blank = (kind) => {
+    if (Object.prototype.hasOwnProperty.call(SCHEMA_OF_KIND, kind)) {
+        return blankProcess(kind);
+    }
     if (!PLANS.includes(kind)) {
         return {schema: SCHEMA, kind, elements: [], relations: []};
     }
     return {schema: PLAN, kind, [kind === 'wbs' ? 'items' : 'activities']: []};
 };
 
-const empty = (model) => !(model.elements || model.items || model.activities).length;
+const empty = (model) => (model.kind === 'story' ? !(model.story || model.criteria)
+    : !(model.elements || model.items || model.activities || model.cards).length);
 
-// The kind of diagram that a check needs; null for the UML checks, which take any UML kind.
-const KIND_OF_CHECK = {wbs: 'wbs', cpm: 'schedule', 'gantt_target': 'schedule'};
+// The kinds of diagram that a check needs; the UML checks take any UML kind.
+const KINDS_OF_CHECK = {wbs: ['wbs'], cpm: ['schedule'], 'gantt_target': ['schedule'], 'order_sort': ['order', 'sort'],
+    'scrum_sim': ['scrum'], 'doc_lint': ['story']};
+
+const isUml = (kind) => !PLANS.includes(kind) && !Object.prototype.hasOwnProperty.call(SCHEMA_OF_KIND, kind);
 
 const write = (field, value) => {
     field.value = value;
@@ -105,6 +113,7 @@ export const form = () => {
         }
         await createEditor(box, {
             model,
+            task: {type: 'author'},
             label: e.host.dataset.label,
             onChange: (json) => {
                 if (turn === e.built) {
@@ -135,9 +144,10 @@ export const form = () => {
 
     const check = document.getElementById('id_checktype');
     check?.addEventListener('change', () => {
-        const needed = KIND_OF_CHECK[check.value] ?? (PLANS.includes(kind.value) ? 'class' : null);
-        if (needed && needed !== kind.value) {
-            kind.value = needed;
+        const needed = KINDS_OF_CHECK[check.value];
+        const fits = needed ? needed.includes(kind.value) : isUml(kind.value);
+        if (!fits) {
+            kind.value = needed ? needed[0] : 'class';
             changeKind();
         }
     });

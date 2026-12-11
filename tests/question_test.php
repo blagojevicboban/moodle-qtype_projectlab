@@ -190,4 +190,43 @@ final class question_test extends \qbehaviour_walkthrough_test_base {
             );
         }
     }
+
+    /**
+     * An attempt at each check of processes: the solution is not sent to the student, then mark, feedback and review.
+     */
+    public function test_process_walkthroughs(): void {
+        $sprint = json_decode(
+            (new \qtype_projectlab_test_helper())->get_projectlab_question_form_data_scrum()->referencediagram,
+            true
+        );
+        $sprint['plans'] = [['US2']];
+        $cases = [
+            'cards' => [['schema' => 'projectlab-cards-v1', 'kind' => 'sort', 'categories' => ['Keep', 'Stop'],
+                'cards' => [['text' => 'Daily meetings', 'category' => 'Keep'], ['text' => 'Late changes',
+                    'category' => 'Keep'], ['text' => 'Code reviews', 'category' => 'Keep']]],
+                '/Wrong place: Late changes/', '/"category"/'],
+            'scrum' => [$sprint, '/Not met, The value to deliver is reached/', '/"plans"/'],
+            'story' => [['schema' => 'projectlab-doc-v1', 'kind' => 'story', 'story' => 'As a member I want books.',
+                'criteria' => 'Given a book'], '/Not met, The story says why/', '/Then I am queued/'],
+        ];
+        foreach ($cases as $which => [$response, $feedback, $secret]) {
+            $question = \test_question_maker::make_question('projectlab', $which);
+            $this->assertSame(1.0, $question->grade_response($question->get_correct_response())[0], $which);
+            $start = $question->start();
+            $this->assertDoesNotMatchRegularExpression($secret, $start, $which);
+            $this->assertSame(0.0, $question->grade_response(['answer' => $start])[0] > 0.9 ? 1.0 : 0.0, $which);
+            $this->start_attempt_at_question($question, 'deferredfeedback', 1);
+            $this->check_current_output(new \question_pattern_expectation('/data-diagram=/'));
+            $this->process_submission(self::response($response));
+            $this->check_current_state(\question_state::$complete);
+            $this->finish();
+            // The sprint misses its only goal; the other two get a part of the mark.
+            $this->check_current_state($which === 'scrum' ? \question_state::$gradedwrong
+                : \question_state::$gradedpartial);
+            $this->check_current_output(
+                new \question_pattern_expectation($feedback),
+                new \question_pattern_expectation('/The correct diagram/')
+            );
+        }
+    }
 }

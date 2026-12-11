@@ -24,7 +24,7 @@
  */
 
 /**
- * Questions about a small library: draw a diagram, correct a faulty one, and the three checks of plans.
+ * Questions about a small library: draw a diagram, correct a faulty one, and the checks of plans and of processes.
  *
  * @package    qtype_projectlab
  * @category   test
@@ -38,7 +38,7 @@ class qtype_projectlab_test_helper extends question_test_helper {
      * @return string[]
      */
     public function get_test_questions() {
-        return ['match', 'errors', 'wbs', 'cpm', 'gantt'];
+        return ['match', 'errors', 'wbs', 'cpm', 'gantt', 'cards', 'scrum', 'story'];
     }
 
     /**
@@ -200,6 +200,84 @@ class qtype_projectlab_test_helper extends question_test_helper {
      */
     public function get_projectlab_question_form_data_errors(): stdClass {
         return self::form_data('Correct the library', 'uml_errors', json_encode(self::faulty()));
+    }
+
+    /**
+     * Form data: sort the cards.
+     *
+     * @return stdClass
+     */
+    public function get_projectlab_question_form_data_cards(): stdClass {
+        $form = self::form_data('Roles of the library team', 'order_sort', '');
+        $form->diagramkind = 'sort';
+        $form->referencediagram = json_encode(['schema' => 'projectlab-cards-v1', 'kind' => 'sort',
+            'categories' => ['Keep', 'Stop'], 'cards' => [
+                ['text' => 'Daily meetings', 'category' => 'Keep'],
+                ['text' => 'Late changes', 'category' => 'Stop'],
+                ['text' => 'Code reviews', 'category' => 'Keep'],
+            ]]);
+        $form->synonyms = '';
+        return $form;
+    }
+
+    /**
+     * The question: sort the cards.
+     *
+     * @return qtype_projectlab_question
+     */
+    public function make_projectlab_question_cards(): qtype_projectlab_question {
+        return self::question($this->get_projectlab_question_form_data_cards());
+    }
+
+    /**
+     * Form data: plan a sprint.
+     *
+     * @return stdClass
+     */
+    public function get_projectlab_question_form_data_scrum(): stdClass {
+        $form = self::form_data('Plan the sprint', 'scrum_sim', '');
+        $form->diagramkind = 'scrum';
+        $form->referencediagram = json_encode(['schema' => 'projectlab-scrum-v1', 'kind' => 'scrum',
+            'sprintDays' => 5, 'capacity' => 10, 'members' => [['name' => 'Ana', 'perDay' => 2]], 'items' => [
+                ['id' => 'US1', 'name' => 'Borrow a book', 'points' => 5, 'value' => 80],
+                ['id' => 'US2', 'name' => 'Search', 'points' => 3, 'value' => 40],
+                ['id' => 'US3', 'name' => 'Reservations', 'points' => 13, 'value' => 90],
+            ], 'goal' => ['value' => 100], 'plans' => [['US1', 'US2']]]);
+        $form->synonyms = '';
+        return $form;
+    }
+
+    /**
+     * The question: plan a sprint.
+     *
+     * @return qtype_projectlab_question
+     */
+    public function make_projectlab_question_scrum(): qtype_projectlab_question {
+        return self::question($this->get_projectlab_question_form_data_scrum());
+    }
+
+    /**
+     * Form data: write a user story.
+     *
+     * @return stdClass
+     */
+    public function get_projectlab_question_form_data_story(): stdClass {
+        $form = self::form_data('Write the story', 'doc_lint', '');
+        $form->diagramkind = 'story';
+        $form->referencediagram = json_encode(['schema' => 'projectlab-doc-v1', 'kind' => 'story',
+            'story' => 'As a member I want to reserve a book so that it waits for me.',
+            'criteria' => "Given a book on loan\nWhen I reserve it\nThen I am queued", 'rules' => ['scenarios' => 1]]);
+        $form->synonyms = '';
+        return $form;
+    }
+
+    /**
+     * The question: write a user story.
+     *
+     * @return qtype_projectlab_question
+     */
+    public function make_projectlab_question_story(): qtype_projectlab_question {
+        return self::question($this->get_projectlab_question_form_data_story());
     }
 
     /**

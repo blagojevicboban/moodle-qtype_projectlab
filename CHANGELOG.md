@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0 (not released)
+
+- Checks `order_sort`, `scrum_sim` and `doc_lint`; the student gets the exercise without its solution.
+
 ## 0.4.0 (not released)
 
 - Checks `wbs`, `cpm` and `gantt_target` on work breakdown structures and schedules, graded on the server.
