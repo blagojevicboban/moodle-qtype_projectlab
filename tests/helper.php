@@ -38,7 +38,7 @@ class qtype_projectlab_test_helper extends question_test_helper {
      * @return string[]
      */
     public function get_test_questions() {
-        return ['match', 'errors', 'wbs', 'cpm', 'gantt', 'cards', 'scrum', 'story'];
+        return ['match', 'errors', 'wbs', 'cpm', 'gantt', 'cards', 'scrum', 'story', 'evm'];
     }
 
     /**
@@ -278,6 +278,33 @@ class qtype_projectlab_test_helper extends question_test_helper {
      */
     public function make_projectlab_question_story(): qtype_projectlab_question {
         return self::question($this->get_projectlab_question_form_data_story());
+    }
+
+    /**
+     * Form data: work out the earned value of a project.
+     *
+     * @return stdClass
+     */
+    public function get_projectlab_question_form_data_evm(): stdClass {
+        $form = self::form_data('Work out the indices', 'evm', '');
+        $form->diagramkind = 'evm';
+        $form->referencediagram = json_encode(['schema' => 'projectlab-evm-v1', 'kind' => 'evm', 'bac' => 120000,
+            'ask' => ['cv', 'cpi', 'eac', 'coststatus'], 'periods' => [
+                ['name' => 'January', 'pv' => 20000, 'ev' => 18000, 'ac' => 21000],
+                ['name' => 'February', 'pv' => 45000, 'ev' => 40000, 'ac' => 52000],
+                ['name' => 'March', 'pv' => 75000],
+            ]]);
+        $form->synonyms = '';
+        return $form;
+    }
+
+    /**
+     * The question: work out the earned value of a project.
+     *
+     * @return qtype_projectlab_question
+     */
+    public function make_projectlab_question_evm(): qtype_projectlab_question {
+        return self::question($this->get_projectlab_question_form_data_evm());
     }
 
     /**

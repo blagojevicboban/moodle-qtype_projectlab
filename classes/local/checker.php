@@ -28,6 +28,7 @@ use qtype_projectlab\local\engine\plan_check;
 use qtype_projectlab\local\engine\plan_cpm;
 use qtype_projectlab\local\engine\plan_model;
 use qtype_projectlab\local\engine\process_check;
+use qtype_projectlab\local\engine\process_evm;
 use qtype_projectlab\local\engine\process_model;
 use qtype_projectlab\local\engine\uml_canon;
 use qtype_projectlab\local\engine\uml_model;
@@ -64,12 +65,16 @@ class checker {
     /** @var string Write a user story with acceptance criteria. */
     public const DOC = 'doc_lint';
 
+    /** @var string Work out the indices and forecasts of earned value. */
+    public const EVM = 'evm';
+
     /** @var string[] All checks. */
-    public const CHECKS = [self::MATCH, self::ERRORS, self::WBS, self::CPM, self::GANTT, self::CARDS, self::SCRUM, self::DOC];
+    public const CHECKS = [self::MATCH, self::ERRORS, self::WBS, self::CPM, self::GANTT, self::CARDS, self::SCRUM, self::DOC,
+        self::EVM];
 
     /** @var string[][] The kinds each check that is not one of UML works with. */
     public const KINDS = [self::WBS => ['wbs'], self::CPM => ['schedule'], self::GANTT => ['schedule'],
-        self::CARDS => ['order', 'sort'], self::SCRUM => ['scrum'], self::DOC => ['story']];
+        self::CARDS => ['order', 'sort'], self::SCRUM => ['scrum'], self::DOC => ['story'], self::EVM => ['evm']];
 
     /**
      * Is the check one of a plan rather than of a UML diagram?
@@ -88,7 +93,7 @@ class checker {
      * @return bool
      */
     public static function is_process(string $checktype): bool {
-        return in_array($checktype, [self::CARDS, self::SCRUM, self::DOC], true);
+        return in_array($checktype, [self::CARDS, self::SCRUM, self::DOC, self::EVM], true);
     }
 
     /**
@@ -166,6 +171,7 @@ class checker {
                 'sort' => ['categories' => [], 'cards' => []],
                 'scrum' => ['sprintDays' => 10, 'capacity' => 20, 'members' => [], 'items' => []],
                 'story' => ['story' => '', 'criteria' => ''],
+                'evm' => ['bac' => 100000, 'periods' => [['name' => 'P1', 'pv' => 0, 'ev' => 0, 'ac' => 0]]],
             ];
             return json_encode($head + ($more[$kind] ?? []));
         }
@@ -241,6 +247,20 @@ class checker {
     }
 
     /**
+     * The correct response of an earned value question: the exercise with the asked numbers filled in.
+     *
+     * @param object $question
+     * @return string JSON
+     */
+    public static function evm_solution(object $question): string {
+        $reference = json_decode(json_encode(self::diagram($question->referencediagram, 'evm')), true);
+        $result = process_evm::compute($reference);
+        $keys = $reference['ask'] ?? ['cv', 'sv', 'cpi', 'spi', 'eac'];
+        $values = array_filter(array_intersect_key($result, array_flip($keys)), fn($value) => $value !== null);
+        return json_encode(['answer' => (object)$values] + $reference);
+    }
+
+    /**
      * Grade a response.
      *
      * @param object $question with checktype, referencediagram, startdiagram and the options
@@ -293,6 +313,9 @@ class checker {
         }
         if ($checktype === self::SCRUM) {
             return process_check::grade_scrum($reference, $given);
+        }
+        if ($checktype === self::EVM) {
+            return process_check::grade_evm($reference, $given);
         }
         return process_check::grade_doc($reference, $given);
     }

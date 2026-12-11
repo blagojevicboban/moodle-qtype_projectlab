@@ -118,7 +118,7 @@ class qtype_projectlab_edit_form extends question_edit_form {
         $mform->addHelpButton('penaltyweight', 'penaltyweight', 'qtype_projectlab');
 
         // Fields that a check does not use.
-        $process = [checker::CARDS, checker::SCRUM, checker::DOC];
+        $process = [checker::CARDS, checker::SCRUM, checker::DOC, checker::EVM];
         $uml = array_merge([checker::WBS, checker::CPM, checker::GANTT], $process);
         foreach (['relationweight', 'memberweight', 'forbidden'] as $field) {
             $mform->hideIf($field, 'checktype', 'in', $uml);
@@ -281,6 +281,10 @@ class qtype_projectlab_edit_form extends question_edit_form {
         if (isset($model->story) || isset($model->criteria)) {
             return trim(($model->story ?? '') . ($model->criteria ?? '')) !== '';
         }
+        if (isset($model->periods)) {
+            // An exercise of earned value with nothing but zeros has not been written yet.
+            return (bool)array_filter($model->periods, fn($p) => $p->pv || ($p->ev ?? 0) || ($p->ac ?? 0));
+        }
         return (bool)($model->elements ?? $model->items ?? $model->activities ?? $model->cards ?? []);
     }
 
@@ -303,7 +307,11 @@ class qtype_projectlab_edit_form extends question_edit_form {
         if ($reference->kind === 'scrum' && !isset($reference->goal->value) && empty($reference->goal->must)) {
             return 'error_nogoal';
         }
-        $full = checker::grade($question, $question->referencediagram);
+        $answer = $reference->kind === 'evm' ? checker::evm_solution($question) : $question->referencediagram;
+        $full = checker::grade($question, $answer);
+        if ($reference->kind === 'evm' && $full && !$full['total']) {
+            return 'error_noask';
+        }
         return $full && $full['fraction'] === 1000 ? null : 'error_notsolution';
     }
 

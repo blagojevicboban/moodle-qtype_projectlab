@@ -35,6 +35,7 @@ namespace qtype_projectlab\local\engine;
  * @covers     \qtype_projectlab\local\engine\process_scrum
  * @covers     \qtype_projectlab\local\engine\process_lint
  * @covers     \qtype_projectlab\local\engine\process_check
+ * @covers     \qtype_projectlab\local\engine\process_evm
  */
 final class vectors_test extends \basic_testcase {
     /**
@@ -255,6 +256,13 @@ final class vectors_test extends \basic_testcase {
         }
         foreach ($vectors['cards'] as $i => $case) {
             $same($case['grade'], process_check::grade_cards($case['reference'], $case['answer']), "cards $i");
+        }
+        foreach ($vectors['evm'] as $i => $case) {
+            $same($case['result'], process_evm::compute($case['model']), "evm $i");
+            foreach ($case['answers'] as $j => $one) {
+                $answer = $case['model'] + ['answer' => $one['answer']];
+                $same($one['grade'], process_check::grade_evm($case['model'], $answer), "evm $i answer $j");
+            }
         }
         foreach ($vectors['stories'] as $i => $case) {
             $doc = ['story' => $case['story'], 'criteria' => $case['criteria']];

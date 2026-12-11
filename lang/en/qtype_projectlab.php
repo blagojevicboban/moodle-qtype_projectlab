@@ -41,6 +41,7 @@ $string['budget'] = 'Largest cost of shortening';
 $string['budget_help'] = 'The sum of days saved times the cost per day of each activity. Leave it empty for no limit.';
 $string['check_cpm'] = 'Fill in the numbers of a network (critical path)';
 $string['check_doc_lint'] = 'Write a user story with acceptance criteria';
+$string['check_evm'] = 'Work out earned value (CPI, SPI, forecast)';
 $string['check_gantt_target'] = 'Change a schedule to meet a target';
 $string['check_order_sort'] = 'Put cards in order or into categories';
 $string['check_scrum_sim'] = 'Plan a Scrum sprint';
@@ -59,7 +60,9 @@ Network: the activities of the correct diagram are given and the student fills i
 
 Schedule target: the student gets the starting schedule and shortens and delays activities; the correct diagram is one solution.
 
-Cards, sprint and user story: the exercise is written in the correct diagram only; the student gets it without the solution.';
+Cards, sprint and user story: the exercise is written in the correct diagram only; the student gets it without the solution.
+
+Earned value: the periods with planned value, earned value and actual cost are given; the student works out the asked indices and the forecast. Which ones, and how the forecast is worked out, is written in the correct diagram.';
 $string['columns'] = 'Asked columns';
 $string['columns_help'] = 'The duration of the project is always asked as well.';
 $string['copyreference'] = 'Copy the correct diagram into the starting one';
@@ -72,6 +75,7 @@ $string['error_checkkind'] = 'This check needs another kind of diagram.';
 $string['error_columns'] = 'Choose at least one column.';
 $string['error_diagram'] = 'This is not a ProjectLab diagram ({$a}).';
 $string['error_kind'] = 'The diagram is of another kind than chosen above.';
+$string['error_noask'] = 'Nothing can be asked: the status date has no value to work out (check the amounts and the list of asked values).';
 $string['error_nodefects'] = 'The starting diagram has no errors compared with the correct one.';
 $string['error_nofaulty'] = 'Draw the diagram with the errors that the student has to correct.';
 $string['error_nogoal'] = 'Set the goal of the sprint: a line "goal" or "must".';
@@ -108,6 +112,7 @@ $string['kind_activity'] = 'Activity diagram';
 $string['kind_class'] = 'Class diagram';
 $string['kind_component'] = 'Component diagram';
 $string['kind_deployment'] = 'Deployment diagram';
+$string['kind_evm'] = 'Earned value of a project';
 $string['kind_order'] = 'Cards to put in order';
 $string['kind_schedule'] = 'Schedule of activities';
 $string['kind_scrum'] = 'Scrum sprint';

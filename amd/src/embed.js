@@ -40,12 +40,19 @@ const blank = (kind) => {
     return {schema: PLAN, kind, [kind === 'wbs' ? 'items' : 'activities']: []};
 };
 
-const empty = (model) => (model.kind === 'story' ? !(model.story || model.criteria)
-    : !(model.elements || model.items || model.activities || model.cards).length);
+const empty = (model) => {
+    if (model.kind === 'story') {
+        return !(model.story || model.criteria);
+    }
+    if (model.kind === 'evm') {
+        return model.periods.every((p) => !p.pv && !p.ev && !p.ac);
+    }
+    return !(model.elements || model.items || model.activities || model.cards || model.causes || model.samples).length;
+};
 
 // The kinds of diagram that a check needs; the UML checks take any UML kind.
 const KINDS_OF_CHECK = {wbs: ['wbs'], cpm: ['schedule'], 'gantt_target': ['schedule'], 'order_sort': ['order', 'sort'],
-    'scrum_sim': ['scrum'], 'doc_lint': ['story']};
+    'scrum_sim': ['scrum'], 'doc_lint': ['story'], evm: ['evm']};
 
 const isUml = (kind) => !PLANS.includes(kind) && !Object.prototype.hasOwnProperty.call(SCHEMA_OF_KIND, kind);
 

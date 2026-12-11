@@ -208,6 +208,14 @@ final class question_test extends \qbehaviour_walkthrough_test_base {
             'scrum' => [$sprint, '/Not met, The value to deliver is reached/', '/"plans"/'],
             'story' => [['schema' => 'projectlab-doc-v1', 'kind' => 'story', 'story' => 'As a member I want books.',
                 'criteria' => 'Given a book'], '/Not met, The story says why/', '/Then I am queued/'],
+            // The status date is February: CV is -12000, CPI 0.769, EAC 156000 and the cost is over.
+            'evm' => [['schema' => 'projectlab-evm-v1', 'kind' => 'evm', 'bac' => 120000,
+                'ask' => ['cv', 'cpi', 'eac', 'coststatus'], 'periods' => [
+                    ['name' => 'January', 'pv' => 20000, 'ev' => 18000, 'ac' => 21000],
+                    ['name' => 'February', 'pv' => 45000, 'ev' => 40000, 'ac' => 52000],
+                    ['name' => 'March', 'pv' => 75000]],
+                'answer' => ['cv' => -12000, 'cpi' => 900, 'eac' => 156000, 'coststatus' => 'over']],
+                '/Correct values: 3 of 4\./', '/"answer":\{"cv"/'],
         ];
         foreach ($cases as $which => [$response, $feedback, $secret]) {
             $question = \test_question_maker::make_question('projectlab', $which);

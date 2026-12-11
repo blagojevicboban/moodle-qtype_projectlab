@@ -25,7 +25,7 @@
 namespace qtype_projectlab\local\engine;
 
 /**
- * The checks order_sort, scrum_sim and doc_lint over models as arrays, and what a student starts from.
+ * The checks order_sort, scrum_sim, doc_lint and evm over models as arrays, and what a student starts from.
  *
  * @package    qtype_projectlab
  * @copyright  2026 Boban Blagojević
@@ -135,6 +135,40 @@ class process_check {
     }
 
     /**
+     * Mark the numbers a student worked out from the status of a project: ratios are right within 0.005, a forecast of
+     * the cost within 1 % of the budget, the variances exactly, and the words must be the same.
+     *
+     * @param array $reference an evm model with the ask list
+     * @param array $answer an evm model with the answer
+     * @return array fraction, right, total, wrong
+     */
+    public static function grade_evm(array $reference, array $answer): array {
+        $result = process_evm::compute($reference);
+        $keys = $reference['ask'] ?? ['cv', 'sv', 'cpi', 'spi', 'eac'];
+        $asked = array_values(array_filter($keys, fn($key) => $result[$key] !== null));
+        $given = $answer['answer'] ?? [];
+        $wrong = [];
+        foreach ($asked as $key) {
+            $value = $given[$key] ?? null;
+            if (isset(process_model::EVM_WORDS[$key])) {
+                $near = $value === $result[$key];
+            } else {
+                $limit = in_array($key, ['eac', 'etc', 'vac'], true) ? fixed::div_round($reference['bac'], 100) : 0;
+                if (in_array($key, process_evm::RATIOS, true)) {
+                    $limit = 5;
+                }
+                $near = is_int($value) && abs($value - $result[$key]) <= $limit;
+            }
+            if (!$near) {
+                $wrong[] = $key;
+            }
+        }
+        $right = count($asked) - count($wrong);
+        return ['fraction' => $asked ? fixed::ratio($right, count($asked)) : 0, 'right' => $right,
+            'total' => count($asked), 'wrong' => $wrong];
+    }
+
+    /**
      * What a student starts an exercise with.
      *
      * @param \stdClass $model a valid process model
@@ -152,6 +186,8 @@ class process_check {
             $start->cards = array_map(fn($text) => (object)['text' => $text], $shuffled);
         } else if ($model->kind === 'scrum') {
             unset($start->plans);
+        } else if ($model->kind === 'evm') {
+            unset($start->answer);
         } else if ($model->kind === 'story') {
             $start->story = '';
             $start->criteria = '';

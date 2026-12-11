@@ -35,14 +35,24 @@ class process_model {
     /** @var string[] Schema of every kind. */
     public const SCHEMA_OF_KIND = [
         'order' => 'projectlab-cards-v1', 'sort' => 'projectlab-cards-v1', 'scrum' => 'projectlab-scrum-v1',
-        'kanban' => 'projectlab-kanban-v1', 'story' => 'projectlab-doc-v1',
+        'kanban' => 'projectlab-kanban-v1', 'story' => 'projectlab-doc-v1', 'evm' => 'projectlab-evm-v1',
     ];
+
+    /** @var string[] The values an earned value exercise can ask for; the last two are words. */
+    public const EVM_KEYS = ['cv', 'sv', 'cpi', 'spi', 'eac', 'etc', 'vac', 'tcpi', 'coststatus', 'timestatus'];
+
+    /** @var string[] How the estimate at completion is worked out. */
+    public const EVM_METHODS = ['typical', 'atypical', 'combined'];
+
+    /** @var string[][] The words of the values that are words. */
+    public const EVM_WORDS = ['coststatus' => ['over', 'on', 'under'], 'timestatus' => ['behind', 'on', 'ahead']];
 
     /** @var int[] The same limits as in the browser. */
     public const LIMITS = ['bytes' => 131072, 'cards' => 60, 'card' => 200, 'categories' => 12, 'name' => 100,
         'text' => 4000, 'members' => 20, 'items' => 100, 'events' => 50, 'sprints' => 10, 'days' => 20, 'perday' => 50,
         'points' => 100, 'value' => 1000, 'capacity' => 1000, 'spread' => 20, 'columns' => 8, 'wip' => 50, 'workers' => 20,
-        'work' => 100, 'board' => 200, 'scenarios' => 10, 'terms' => 20, 'seed' => 4294967295];
+        'work' => 100, 'board' => 200, 'scenarios' => 10, 'terms' => 20, 'seed' => 4294967295, 'periods' => 24,
+        'money' => 1000000000, 'answer' => 1000000000000];
 
     /**
      * Parse and validate the JSON text of a process model.
@@ -100,6 +110,8 @@ class process_model {
             self::check_scrum($model, $errors);
         } else if ($kind === 'kanban') {
             self::check_kanban($model, $errors);
+        } else if ($kind === 'evm') {
+            self::check_evm($model, $errors);
         } else {
             self::check_doc($model, $errors);
         }
@@ -334,6 +346,64 @@ class process_model {
                 return true;
             }
         );
+    }
+
+    /**
+     * An earned value exercise.
+     *
+     * @param \stdClass $model
+     * @param array $errors added to
+     */
+    private static function check_evm(\stdClass $model, array &$errors): void {
+        if (!self::is_int_in($model->bac ?? null, 1, self::LIMITS['money'])) {
+            $errors['bac'] = true;
+        }
+        $period = fn($p) => $p instanceof \stdClass && self::is_name($p->name ?? null)
+            && self::is_int_in($p->pv ?? null, 0, self::LIMITS['money'])
+            && self::optional_int($p, 'ev', 0, self::LIMITS['money'])
+            && self::optional_int($p, 'ac', 0, self::LIMITS['money'])
+            && property_exists($p, 'ev') === property_exists($p, 'ac');
+        $periods = $model->periods ?? null;
+        if (!self::is_list($periods, self::LIMITS['periods'], $period) || !$periods) {
+            $errors['periods'] = true;
+        } else {
+            // The actual values run from the first period to the status date without a gap.
+            $known = array_map(fn($p) => property_exists($p, 'ev'), array_values($periods));
+            $gap = false;
+            foreach ($known as $i => $value) {
+                $gap = $gap || ($i > 0 && $value && !$known[$i - 1]);
+            }
+            if (!$known[0] || $gap) {
+                $errors['status'] = true;
+            }
+        }
+        if (property_exists($model, 'ask')) {
+            $ok = self::is_list(
+                $model->ask,
+                count(self::EVM_KEYS),
+                fn($k) => is_string($k) && in_array($k, self::EVM_KEYS, true)
+            ) && self::unique($model->ask);
+            if (!$ok) {
+                $errors['ask'] = true;
+            }
+        }
+        $method = $model->method ?? null;
+        if (property_exists($model, 'method') && !(is_string($method) && in_array($method, self::EVM_METHODS, true))) {
+            $errors['method'] = true;
+        }
+        if (property_exists($model, 'answer')) {
+            $ok = $model->answer instanceof \stdClass;
+            foreach ($ok ? get_object_vars($model->answer) : [] as $key => $value) {
+                $key = (string)$key;
+                $good = in_array($key, self::EVM_KEYS, true) && (isset(self::EVM_WORDS[$key])
+                    ? is_string($value) && in_array($value, self::EVM_WORDS[$key], true)
+                    : self::is_int_in($value, -self::LIMITS['answer'], self::LIMITS['answer']));
+                $ok = $ok && $good;
+            }
+            if (!$ok) {
+                $errors['answer'] = true;
+            }
+        }
     }
 
     /**

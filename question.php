@@ -136,6 +136,9 @@ class qtype_projectlab_question extends question_graded_automatically {
         if ($this->checktype === checker::DOC) {
             return trim(($model->story ?? '') . ($model->criteria ?? '')) !== '';
         }
+        if ($this->checktype === checker::EVM) {
+            return !empty((array)($model->answer ?? []));
+        }
         return true;
     }
 
@@ -189,6 +192,13 @@ class qtype_projectlab_question extends question_graded_automatically {
         if ($this->checktype === checker::DOC) {
             return shorten_text(trim(($model->story ?? '') . ' ' . ($model->criteria ?? '')), 300);
         }
+        if ($this->checktype === checker::EVM) {
+            $pairs = [];
+            foreach ((array)($model->answer ?? []) as $key => $value) {
+                $pairs[] = "{$key} = {$value}";
+            }
+            return get_string('summary_plan', 'qtype_projectlab', shorten_text(implode(', ', $pairs), 200));
+        }
         if ($model->schema === plan_model::SCHEMA) {
             $list = $model->kind === 'wbs' ? $model->items : $model->activities;
             return get_string('summary_plan', 'qtype_projectlab', shorten_text(implode(', ', array_column($list, 'name')), 200));
@@ -206,6 +216,9 @@ class qtype_projectlab_question extends question_graded_automatically {
     public function get_correct_response(): ?array {
         if ($this->checktype === checker::CPM) {
             return ['answer' => checker::cpm_solution($this)];
+        }
+        if ($this->checktype === checker::EVM) {
+            return ['answer' => checker::evm_solution($this)];
         }
         return ['answer' => $this->referencediagram];
     }

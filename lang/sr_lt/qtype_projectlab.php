@@ -41,6 +41,7 @@ $string['budget'] = 'Najveći trošak skraćivanja';
 $string['budget_help'] = 'Zbir skraćenih dana puta trošak po danu svake aktivnosti. Ostavite prazno ako nema ograničenja.';
 $string['check_cpm'] = 'Popuniti brojeve mreže (kritični put)';
 $string['check_doc_lint'] = 'Napisati korisničku priču sa kriterijumima prihvatanja';
+$string['check_evm'] = 'Izračunati zarađenu vrednost (CPI, SPI, prognozu)';
 $string['check_gantt_target'] = 'Izmeniti plan da dostigne cilj';
 $string['check_order_sort'] = 'Poređati kartice ili ih razvrstati';
 $string['check_scrum_sim'] = 'Isplanirati Scrum sprint';
@@ -59,7 +60,9 @@ Mreža: date su aktivnosti tačnog dijagrama, a učenik popunjava brojeve.
 
 Cilj plana: učenik dobija početni plan i skraćuje i odlaže aktivnosti; tačan dijagram je jedno rešenje.
 
-Kartice, sprint i korisnička priča: zadatak se piše samo u tačnom dijagramu; učenik ga dobija bez rešenja.';
+Kartice, sprint i korisnička priča: zadatak se piše samo u tačnom dijagramu; učenik ga dobija bez rešenja.
+
+Zarađena vrednost: zadati su periodi sa planiranom vrednošću, zarađenom vrednošću i stvarnim troškom; učenik računa tražene indekse i prognozu. Koji se traže i kako se računa prognoza piše u tačnom dijagramu.';
 $string['columns'] = 'Kolone koje se popunjavaju';
 $string['columns_help'] = 'Trajanje projekta se uvek pita.';
 $string['copyreference'] = 'Kopiraj tačan dijagram u početni';
@@ -72,6 +75,7 @@ $string['error_checkkind'] = 'Ovoj proveri treba druga vrsta dijagrama.';
 $string['error_columns'] = 'Izaberite bar jednu kolonu.';
 $string['error_diagram'] = 'Ovo nije ProjectLab dijagram ({$a}).';
 $string['error_kind'] = 'Dijagram nije vrste koja je izabrana gore.';
+$string['error_noask'] = 'Nema šta da se traži: na dan statusa nijedna vrednost ne može da se izračuna (proverite iznose i spisak traženih vrednosti).';
 $string['error_nodefects'] = 'Početni dijagram nema grešaka u odnosu na tačan.';
 $string['error_nofaulty'] = 'Nacrtajte dijagram sa greškama koje učenik treba da ispravi.';
 $string['error_nogoal'] = 'Zadajte cilj sprinta: red „goal” ili „must”.';
@@ -108,6 +112,7 @@ $string['kind_activity'] = 'Dijagram aktivnosti';
 $string['kind_class'] = 'Dijagram klasa';
 $string['kind_component'] = 'Dijagram komponenti';
 $string['kind_deployment'] = 'Dijagram raspoređivanja';
+$string['kind_evm'] = 'Zarađena vrednost projekta';
 $string['kind_order'] = 'Kartice za ređanje';
 $string['kind_schedule'] = 'Plan aktivnosti';
 $string['kind_scrum'] = 'Scrum sprint';

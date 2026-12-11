@@ -2,7 +2,7 @@
 
 ProjectLab is a family of three plugins: `filter_projectlab` (diagrams and calculations in the browser), `tiny_projectlab` (a TinyMCE button) and `qtype_projectlab` (quiz questions graded on the server).
 
-**Status:** 0.5.0 alpha. Requires the ProjectLab filter.
+**Status:** 0.6.0 alpha. Requires the ProjectLab filter.
 
 Two checks on class, use case, sequence, activity, component and deployment diagrams:
 
@@ -15,11 +15,12 @@ Three checks on plans:
 - **Network** (`cpm`): the student fills in early and late times, floats, the critical path and the duration.
 - **Schedule target** (`gantt_target`): the student shortens and delays activities to meet a duration, resource and budget limit.
 
-Three checks on processes:
+Four checks on processes:
 
 - **Cards** (`order_sort`): put cards in order or into categories.
 - **Sprint** (`scrum_sim`): choose the content of a sprint; the server simulates it with the seed of the question.
 - **User story** (`doc_lint`): who, what and why, and acceptance criteria as Given, When and Then.
+- **Earned value** (`evm`): the student works out indices and forecasts from planned value, earned value and actual cost.
 
 The server grades the answer; the rules are in `docs/SEMANTICS.md` of the filter. Questions are part of course backups and Moodle XML export.
 

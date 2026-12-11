@@ -147,6 +147,9 @@ class qtype_projectlab_renderer extends qtype_renderer {
         if ($question->checktype === checker::DOC) {
             return $this->doc_feedback($check);
         }
+        if ($question->checktype === checker::EVM) {
+            return $this->evm_feedback($check);
+        }
         if ($question->checktype === checker::ERRORS) {
             return html_writer::tag('p', get_string('feedback_errors', 'qtype_projectlab', [
                 'fixed' => $check['fixed'], 'defects' => $check['defects'], 'added' => $check['added']]));
@@ -286,6 +289,18 @@ class qtype_projectlab_renderer extends qtype_renderer {
     }
 
     /**
+     * How many numbers of an earned value exercise are right and which are not.
+     *
+     * @param array $check
+     * @return string
+     */
+    protected function evm_feedback(array $check): string {
+        $lines = array_map(fn($key) => get_string('feedback_wrong', 'qtype_projectlab', ['item' => s($key),
+            'aspects' => get_string('evm_' . $key, 'filter_projectlab')]), $check['wrong']);
+        return html_writer::tag('p', get_string('feedback_cpm', 'qtype_projectlab', $check)) . $this->differences($lines);
+    }
+
+    /**
      * Which checks of the story pass.
      *
      * @param array $check
@@ -321,6 +336,9 @@ class qtype_projectlab_renderer extends qtype_renderer {
             $task = ['type' => 'cpm', 'columns' => checker::columns($question), 'readonly' => true,
                 'answer' => json_decode(checker::cpm_solution($question))];
             return html_writer::tag('p', $label) . $this->diagram($id, $question->referencediagram, $label, '', $task);
+        }
+        if ($question->checktype === checker::EVM) {
+            return html_writer::tag('p', $label) . $this->diagram($id, checker::evm_solution($question), $label, '');
         }
         return html_writer::tag('p', $label) . $this->diagram($id, $question->referencediagram, $label, '');
     }

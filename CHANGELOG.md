@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0 (not released)
+
+- Check `evm`: the student works out the asked indices and forecasts of earned value (CV, SV, CPI, SPI, EAC, ETC, VAC, TCPI and the cost and schedule status) from the cumulative figures; the teacher chooses which and the forecast method in the exercise.
+
 ## 0.5.0 (not released)
 
 - Checks `order_sort`, `scrum_sim` and `doc_lint`; the student gets the exercise without its solution.
