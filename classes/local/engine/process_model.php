@@ -36,7 +36,23 @@ class process_model {
     public const SCHEMA_OF_KIND = [
         'order' => 'projectlab-cards-v1', 'sort' => 'projectlab-cards-v1', 'scrum' => 'projectlab-scrum-v1',
         'kanban' => 'projectlab-kanban-v1', 'story' => 'projectlab-doc-v1', 'evm' => 'projectlab-evm-v1',
+        'risk' => 'projectlab-risk-v1', 'montecarlo' => 'projectlab-risk-v1', 'makebuy' => 'projectlab-procure-v1',
+        'vendors' => 'projectlab-procure-v1',
     ];
+
+    /** @var string[][] The values the exercises of risk and procurement can ask for. */
+    public const ASK_OF_KIND = [
+        'risk' => ['score', 'level', 'emv', 'total', 'top'],
+        'montecarlo' => ['chance', 'p50', 'p80', 'p90', 'base'],
+        'makebuy' => ['make', 'buy', 'best', 'breakeven'],
+        'vendors' => ['totals', 'best'],
+    ];
+
+    /** @var string[] The levels of a risk. */
+    public const LEVELS = ['low', 'medium', 'high'];
+
+    /** @var string[] The words that tell whether to make or to buy. */
+    public const BEST_WORDS = ['make', 'buy', 'equal'];
 
     /** @var string[] The values an earned value exercise can ask for; the last two are words. */
     public const EVM_KEYS = ['cv', 'sv', 'cpi', 'spi', 'eac', 'etc', 'vac', 'tcpi', 'coststatus', 'timestatus'];
@@ -52,7 +68,9 @@ class process_model {
         'text' => 4000, 'members' => 20, 'items' => 100, 'events' => 50, 'sprints' => 10, 'days' => 20, 'perday' => 50,
         'points' => 100, 'value' => 1000, 'capacity' => 1000, 'spread' => 20, 'columns' => 8, 'wip' => 50, 'workers' => 20,
         'work' => 100, 'board' => 200, 'scenarios' => 10, 'terms' => 20, 'seed' => 4294967295, 'periods' => 24,
-        'money' => 1000000000, 'answer' => 1000000000000];
+        'money' => 1000000000, 'answer' => 1000000000000, 'risks' => 30, 'scale' => 5, 'percent' => 100,
+        'runs' => 2000, 'deadline' => 9999, 'mcactivities' => 50, 'quantity' => 1000000, 'unit' => 1000000,
+        'criteria' => 10, 'vendors' => 10, 'weight' => 100, 'rating' => 10];
 
     /**
      * Parse and validate the JSON text of a process model.
@@ -112,6 +130,14 @@ class process_model {
             self::check_kanban($model, $errors);
         } else if ($kind === 'evm') {
             self::check_evm($model, $errors);
+        } else if ($kind === 'risk') {
+            self::check_risk($model, $errors);
+        } else if ($kind === 'montecarlo') {
+            self::check_montecarlo($model, $errors);
+        } else if ($kind === 'makebuy') {
+            self::check_makebuy($model, $errors);
+        } else if ($kind === 'vendors') {
+            self::check_vendors($model, $errors);
         } else {
             self::check_doc($model, $errors);
         }
@@ -400,6 +426,185 @@ class process_model {
                     : self::is_int_in($value, -self::LIMITS['answer'], self::LIMITS['answer']));
                 $ok = $ok && $good;
             }
+            if (!$ok) {
+                $errors['answer'] = true;
+            }
+        }
+    }
+
+    /**
+     * A list whose entries are integers in a range or null (not filled in yet).
+     *
+     * @param mixed $list
+     * @param int $max
+     * @param int $min
+     * @param int $top
+     * @return bool
+     */
+    private static function is_filled($list, int $max, int $min, int $top): bool {
+        return self::is_list($list, $max, fn($v) => $v === null || self::is_int_in($v, $min, $top));
+    }
+
+    /**
+     * Is a list of the keys that an exercise may ask for valid?
+     *
+     * @param \stdClass $model
+     * @param string $kind
+     * @return bool
+     */
+    private static function ask_ok(\stdClass $model, string $kind): bool {
+        $keys = self::ASK_OF_KIND[$kind];
+        return !property_exists($model, 'ask') || (self::is_list(
+            $model->ask,
+            count($keys),
+            fn($k) => is_string($k) && in_array($k, $keys, true)
+        ) && self::unique($model->ask));
+    }
+
+    /**
+     * A risk register.
+     *
+     * @param \stdClass $model
+     * @param array $errors added to
+     */
+    private static function check_risk(\stdClass $model, array &$errors): void {
+        $risk = fn($r) => $r instanceof \stdClass && self::is_name($r->name ?? null)
+            && self::is_int_in($r->p ?? null, 1, self::LIMITS['scale'])
+            && self::is_int_in($r->i ?? null, 1, self::LIMITS['scale'])
+            && self::optional_int($r, 'prob', 0, self::LIMITS['percent'])
+            && self::optional_int($r, 'cost', -self::LIMITS['money'], self::LIMITS['money'])
+            && property_exists($r, 'prob') === property_exists($r, 'cost');
+        $risks = $model->risks ?? null;
+        if (
+            !self::is_list($risks, self::LIMITS['risks'], $risk) || !$risks
+            || !self::unique(array_column($risks, 'name'))
+        ) {
+            $errors['risks'] = true;
+        }
+        if (!self::ask_ok($model, 'risk')) {
+            $errors['ask'] = true;
+        }
+        if (property_exists($model, 'answer')) {
+            $answer = $model->answer;
+            $count = is_array($risks) ? count($risks) : 0;
+            $money = self::LIMITS['answer'];
+            $ok = $answer instanceof \stdClass
+                && !array_diff(array_map('strval', array_keys(get_object_vars($answer))), self::ASK_OF_KIND['risk'])
+                && (!property_exists($answer, 'score') || self::is_filled($answer->score, $count, 0, 25))
+                && (!property_exists($answer, 'level')
+                    || self::is_list($answer->level, $count, fn($v) => $v === null || in_array($v, self::LEVELS, true)))
+                && (!property_exists($answer, 'emv') || self::is_filled($answer->emv, $count, -$money, $money))
+                && self::optional_int($answer, 'total', -$money, $money)
+                && self::optional_int($answer, 'top', 1, self::LIMITS['risks']);
+            if (!$ok) {
+                $errors['answer'] = true;
+            }
+        }
+    }
+
+    /**
+     * A schedule with three-point estimates to simulate.
+     *
+     * @param \stdClass $model
+     * @param array $errors added to
+     */
+    private static function check_montecarlo(\stdClass $model, array &$errors): void {
+        $activities = is_array($model->activities ?? null) ? $model->activities : [];
+        $plan = plan_model::validate((object)['schema' => plan_model::SCHEMA, 'kind' => 'schedule',
+            'activities' => $activities, 'resources' => []]);
+        if ($plan || !$activities || count($activities) > self::LIMITS['mcactivities']) {
+            $errors['activities'] = true;
+        }
+        if (!self::optional_int($model, 'runs', 10, self::LIMITS['runs'])) {
+            $errors['runs'] = true;
+        }
+        if (!self::optional_int($model, 'deadline', 1, self::LIMITS['deadline'])) {
+            $errors['deadline'] = true;
+        }
+        if (!self::ask_ok($model, 'montecarlo')) {
+            $errors['ask'] = true;
+        }
+        if (property_exists($model, 'answer')) {
+            $ok = $model->answer instanceof \stdClass;
+            foreach ($ok ? get_object_vars($model->answer) : [] as $key => $value) {
+                $ok = $ok && in_array((string)$key, self::ASK_OF_KIND['montecarlo'], true)
+                    && self::is_int_in($value, 0, self::LIMITS['answer']);
+            }
+            if (!$ok) {
+                $errors['answer'] = true;
+            }
+        }
+    }
+
+    /**
+     * Make or buy.
+     *
+     * @param \stdClass $model
+     * @param array $errors added to
+     */
+    private static function check_makebuy(\stdClass $model, array &$errors): void {
+        $side = fn($s) => $s instanceof \stdClass && self::is_int_in($s->fixed ?? null, 0, self::LIMITS['money'])
+            && self::is_int_in($s->unit ?? null, 0, self::LIMITS['unit']);
+        if (
+            !$side($model->make ?? null) || !$side($model->buy ?? null)
+            || !self::is_int_in($model->quantity ?? null, 1, self::LIMITS['quantity'])
+        ) {
+            $errors['makebuy'] = true;
+        }
+        if (!self::ask_ok($model, 'makebuy')) {
+            $errors['ask'] = true;
+        }
+        if (property_exists($model, 'answer')) {
+            $ok = $model->answer instanceof \stdClass;
+            foreach ($ok ? get_object_vars($model->answer) : [] as $key => $value) {
+                $key = (string)$key;
+                $ok = $ok && in_array($key, self::ASK_OF_KIND['makebuy'], true)
+                    && ($key === 'best' ? in_array($value, self::BEST_WORDS, true)
+                        : self::is_int_in($value, 0, self::LIMITS['answer']));
+            }
+            if (!$ok) {
+                $errors['answer'] = true;
+            }
+        }
+    }
+
+    /**
+     * A weighted matrix of vendors.
+     *
+     * @param \stdClass $model
+     * @param array $errors added to
+     */
+    private static function check_vendors(\stdClass $model, array &$errors): void {
+        $criterion = fn($c) => $c instanceof \stdClass && self::is_name($c->name ?? null)
+            && self::is_int_in($c->weight ?? null, 1, self::LIMITS['weight']);
+        $criteria = $model->criteria ?? null;
+        $good = self::is_list($criteria, self::LIMITS['criteria'], $criterion) && count($criteria) >= 2
+            && self::unique(array_column($criteria, 'name'));
+        if (!$good) {
+            $errors['criteria'] = true;
+        }
+        $width = $good ? count($criteria) : 0;
+        $vendor = fn($v) => $v instanceof \stdClass && self::is_name($v->name ?? null)
+            && self::is_list($v->scores ?? null, $width, fn($n) => self::is_int_in($n, 0, self::LIMITS['rating']))
+            && count($v->scores) === $width;
+        $vendors = $model->vendors ?? null;
+        if (
+            !self::is_list($vendors, self::LIMITS['vendors'], $vendor) || count($vendors) < 2
+            || !self::unique(array_column($vendors, 'name'))
+        ) {
+            $errors['vendors'] = true;
+        }
+        if (!self::ask_ok($model, 'vendors')) {
+            $errors['ask'] = true;
+        }
+        if (property_exists($model, 'answer')) {
+            $answer = $model->answer;
+            $count = is_array($vendors) ? count($vendors) : 0;
+            $ok = $answer instanceof \stdClass
+                && !array_diff(array_map('strval', array_keys(get_object_vars($answer))), self::ASK_OF_KIND['vendors'])
+                && (!property_exists($answer, 'totals')
+                    || self::is_filled($answer->totals, $count, 0, self::LIMITS['answer']))
+                && self::optional_int($answer, 'best', 1, self::LIMITS['vendors']);
             if (!$ok) {
                 $errors['answer'] = true;
             }

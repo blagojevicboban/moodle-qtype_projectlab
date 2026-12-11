@@ -118,7 +118,7 @@ class qtype_projectlab_edit_form extends question_edit_form {
         $mform->addHelpButton('penaltyweight', 'penaltyweight', 'qtype_projectlab');
 
         // Fields that a check does not use.
-        $process = [checker::CARDS, checker::SCRUM, checker::DOC, checker::EVM];
+        $process = [checker::CARDS, checker::SCRUM, checker::DOC, checker::EVM, checker::RISK];
         $uml = array_merge([checker::WBS, checker::CPM, checker::GANTT], $process);
         foreach (['relationweight', 'memberweight', 'forbidden'] as $field) {
             $mform->hideIf($field, 'checktype', 'in', $uml);
@@ -285,6 +285,10 @@ class qtype_projectlab_edit_form extends question_edit_form {
             // An exercise of earned value with nothing but zeros has not been written yet.
             return (bool)array_filter($model->periods, fn($p) => $p->pv || ($p->ev ?? 0) || ($p->ac ?? 0));
         }
+        if (isset($model->risks) || isset($model->quantity) || isset($model->vendors)) {
+            // Risks, make or buy and a matrix of vendors cannot be valid without content.
+            return true;
+        }
         return (bool)($model->elements ?? $model->items ?? $model->activities ?? $model->cards ?? []);
     }
 
@@ -307,9 +311,10 @@ class qtype_projectlab_edit_form extends question_edit_form {
         if ($reference->kind === 'scrum' && !isset($reference->goal->value) && empty($reference->goal->must)) {
             return 'error_nogoal';
         }
-        $answer = $reference->kind === 'evm' ? checker::evm_solution($question) : $question->referencediagram;
+        $values = checker::is_values($question->checktype);
+        $answer = $values ? checker::answer_solution($question) : $question->referencediagram;
         $full = checker::grade($question, $answer);
-        if ($reference->kind === 'evm' && $full && !$full['total']) {
+        if ($values && $full && !$full['total']) {
             return 'error_noask';
         }
         return $full && $full['fraction'] === 1000 ? null : 'error_notsolution';

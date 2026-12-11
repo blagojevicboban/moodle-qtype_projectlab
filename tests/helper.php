@@ -38,7 +38,7 @@ class qtype_projectlab_test_helper extends question_test_helper {
      * @return string[]
      */
     public function get_test_questions() {
-        return ['match', 'errors', 'wbs', 'cpm', 'gantt', 'cards', 'scrum', 'story', 'evm'];
+        return ['match', 'errors', 'wbs', 'cpm', 'gantt', 'cards', 'scrum', 'story', 'evm', 'risk'];
     }
 
     /**
@@ -305,6 +305,33 @@ class qtype_projectlab_test_helper extends question_test_helper {
      */
     public function make_projectlab_question_evm(): qtype_projectlab_question {
         return self::question($this->get_projectlab_question_form_data_evm());
+    }
+
+    /**
+     * Form data: work out the score and expected value of risks.
+     *
+     * @return stdClass
+     */
+    public function get_projectlab_question_form_data_risk(): stdClass {
+        $form = self::form_data('Assess the risks', 'risk', '');
+        $form->diagramkind = 'risk';
+        $form->referencediagram = json_encode(['schema' => 'projectlab-risk-v1', 'kind' => 'risk',
+            'ask' => ['score', 'emv', 'top'], 'risks' => [
+                ['name' => 'Key developer leaves', 'p' => 3, 'i' => 4, 'prob' => 30, 'cost' => 20000],
+                ['name' => 'Requirements change', 'p' => 4, 'i' => 3, 'prob' => 50, 'cost' => 15000],
+                ['name' => 'Server delivered late', 'p' => 2, 'i' => 2, 'prob' => 20, 'cost' => 4000],
+            ]]);
+        $form->synonyms = '';
+        return $form;
+    }
+
+    /**
+     * The question: work out the score and expected value of risks.
+     *
+     * @return qtype_projectlab_question
+     */
+    public function make_projectlab_question_risk(): qtype_projectlab_question {
+        return self::question($this->get_projectlab_question_form_data_risk());
     }
 
     /**

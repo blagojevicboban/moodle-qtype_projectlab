@@ -25,11 +25,11 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'qtype_projectlab';
-$plugin->version   = 2026121500;
+$plugin->version   = 2026121501;
 $plugin->requires  = 2024100700; // Moodle 4.5.
 $plugin->supported = [405, 503];
 $plugin->maturity  = MATURITY_ALPHA;
-$plugin->release   = '0.6.0';
-$plugin->dependencies = ['filter_projectlab' => 2026121500];
+$plugin->release   = '0.7.0';
+$plugin->dependencies = ['filter_projectlab' => 2026121501];
 $plugin->source    = 'https://github.com/blagojevicboban/moodle-qtype_projectlab';
 $plugin->tracker   = 'https://github.com/blagojevicboban/moodle-qtype_projectlab/issues';

@@ -36,6 +36,8 @@ namespace qtype_projectlab\local\engine;
  * @covers     \qtype_projectlab\local\engine\process_lint
  * @covers     \qtype_projectlab\local\engine\process_check
  * @covers     \qtype_projectlab\local\engine\process_evm
+ * @covers     \qtype_projectlab\local\engine\process_risk
+ * @covers     \qtype_projectlab\local\engine\process_procure
  */
 final class vectors_test extends \basic_testcase {
     /**
@@ -262,6 +264,21 @@ final class vectors_test extends \basic_testcase {
             foreach ($case['answers'] as $j => $one) {
                 $answer = $case['model'] + ['answer' => $one['answer']];
                 $same($one['grade'], process_check::grade_evm($case['model'], $answer), "evm $i answer $j");
+            }
+        }
+        $families = [
+            'risk' => fn($model) => process_risk::assess($model),
+            'montecarlo' => fn($model) => process_risk::simulate($model),
+            'makebuy' => fn($model) => process_procure::make_buy($model),
+            'vendors' => fn($model) => process_procure::rate($model),
+        ];
+        foreach ($families as $kind => $compute) {
+            foreach ($vectors[$kind] as $i => $case) {
+                $same($case['result'], $compute($case['model']), "$kind $i");
+                foreach ($case['answers'] as $j => $one) {
+                    $answer = $case['model'] + ['answer' => $one['answer']];
+                    $same($one['grade'], process_check::grade_risk($case['model'], $answer), "$kind $i answer $j");
+                }
             }
         }
         foreach ($vectors['stories'] as $i => $case) {

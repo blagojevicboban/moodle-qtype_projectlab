@@ -29,6 +29,8 @@ use qtype_projectlab\local\engine\plan_cpm;
 use qtype_projectlab\local\engine\plan_model;
 use qtype_projectlab\local\engine\process_check;
 use qtype_projectlab\local\engine\process_evm;
+use qtype_projectlab\local\engine\process_procure;
+use qtype_projectlab\local\engine\process_risk;
 use qtype_projectlab\local\engine\process_model;
 use qtype_projectlab\local\engine\uml_canon;
 use qtype_projectlab\local\engine\uml_model;
@@ -68,13 +70,20 @@ class checker {
     /** @var string Work out the indices and forecasts of earned value. */
     public const EVM = 'evm';
 
+    /** @var string Work out the numbers of risks, a Monte Carlo run, make or buy or a weighted matrix. */
+    public const RISK = 'risk';
+
     /** @var string[] All checks. */
     public const CHECKS = [self::MATCH, self::ERRORS, self::WBS, self::CPM, self::GANTT, self::CARDS, self::SCRUM, self::DOC,
-        self::EVM];
+        self::EVM, self::RISK];
 
     /** @var string[][] The kinds each check that is not one of UML works with. */
     public const KINDS = [self::WBS => ['wbs'], self::CPM => ['schedule'], self::GANTT => ['schedule'],
-        self::CARDS => ['order', 'sort'], self::SCRUM => ['scrum'], self::DOC => ['story'], self::EVM => ['evm']];
+        self::CARDS => ['order', 'sort'], self::SCRUM => ['scrum'], self::DOC => ['story'], self::EVM => ['evm'],
+        self::RISK => ['risk', 'montecarlo', 'makebuy', 'vendors']];
+
+    /** @var string[] The prefix of the strings that name the values of each kind of the check risk. */
+    public const VALUE_PREFIX = ['risk' => 'risk', 'montecarlo' => 'mc', 'makebuy' => 'mb', 'vendors' => 'vendor'];
 
     /**
      * Is the check one of a plan rather than of a UML diagram?
@@ -93,7 +102,7 @@ class checker {
      * @return bool
      */
     public static function is_process(string $checktype): bool {
-        return in_array($checktype, [self::CARDS, self::SCRUM, self::DOC, self::EVM], true);
+        return in_array($checktype, [self::CARDS, self::SCRUM, self::DOC, self::EVM, self::RISK], true);
     }
 
     /**
@@ -172,6 +181,13 @@ class checker {
                 'scrum' => ['sprintDays' => 10, 'capacity' => 20, 'members' => [], 'items' => []],
                 'story' => ['story' => '', 'criteria' => ''],
                 'evm' => ['bac' => 100000, 'periods' => [['name' => 'P1', 'pv' => 0, 'ev' => 0, 'ac' => 0]]],
+                'risk' => ['risks' => [['name' => 'Risk 1', 'p' => 3, 'i' => 3]]],
+                'montecarlo' => ['activities' => [['id' => 'A', 'name' => 'Activity', 'optimistic' => 2, 'likely' => 4,
+                    'pessimistic' => 8]]],
+                'makebuy' => ['quantity' => 100, 'make' => ['fixed' => 10000, 'unit' => 20],
+                    'buy' => ['fixed' => 0, 'unit' => 60]],
+                'vendors' => ['criteria' => [['name' => 'Price', 'weight' => 5], ['name' => 'Quality', 'weight' => 3]],
+                    'vendors' => [['name' => 'Vendor A', 'scores' => [3, 3]], ['name' => 'Vendor B', 'scores' => [3, 3]]]],
             ];
             return json_encode($head + ($more[$kind] ?? []));
         }
@@ -261,6 +277,52 @@ class checker {
     }
 
     /**
+     * The correct response of a question of risks or procurement: the exercise with the asked values filled in.
+     *
+     * @param object $question
+     * @return string JSON
+     */
+    public static function risk_solution(object $question): string {
+        $reference = json_decode(json_encode(self::diagram($question->referencediagram)), true);
+        $kind = $reference['kind'];
+        $keys = $reference['ask'] ?? process_model::ASK_OF_KIND[$kind];
+        if ($kind === 'risk') {
+            $result = process_risk::assess($reference);
+            $values = ['score' => array_column($result['rows'], 'score'), 'level' => array_column($result['rows'], 'level'),
+                'emv' => array_column($result['rows'], 'emv'), 'total' => $result['total'], 'top' => $result['top']];
+        } else if ($kind === 'montecarlo') {
+            $values = process_risk::simulate($reference);
+        } else if ($kind === 'makebuy') {
+            $values = process_procure::make_buy($reference);
+        } else {
+            $result = process_procure::rate($reference);
+            $values = ['totals' => $result['totals'], 'best' => $result['best']];
+        }
+        $answer = array_filter(array_intersect_key($values, array_flip($keys)), fn($value) => $value !== null);
+        return json_encode(['answer' => (object)$answer] + $reference);
+    }
+
+    /**
+     * The correct response of a question whose answer is a list of values worked out.
+     *
+     * @param object $question
+     * @return string JSON
+     */
+    public static function answer_solution(object $question): string {
+        return $question->checktype === self::RISK ? self::risk_solution($question) : self::evm_solution($question);
+    }
+
+    /**
+     * Is the answer of the check a list of values worked out (earned value, risks and procurement)?
+     *
+     * @param string $checktype
+     * @return bool
+     */
+    public static function is_values(string $checktype): bool {
+        return in_array($checktype, [self::EVM, self::RISK], true);
+    }
+
+    /**
      * Grade a response.
      *
      * @param object $question with checktype, referencediagram, startdiagram and the options
@@ -316,6 +378,9 @@ class checker {
         }
         if ($checktype === self::EVM) {
             return process_check::grade_evm($reference, $given);
+        }
+        if ($checktype === self::RISK) {
+            return process_check::grade_risk($reference, $given);
         }
         return process_check::grade_doc($reference, $given);
     }

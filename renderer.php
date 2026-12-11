@@ -147,8 +147,9 @@ class qtype_projectlab_renderer extends qtype_renderer {
         if ($question->checktype === checker::DOC) {
             return $this->doc_feedback($check);
         }
-        if ($question->checktype === checker::EVM) {
-            return $this->evm_feedback($check);
+        if (checker::is_values($question->checktype)) {
+            return $this->values_feedback($check, $question->checktype === checker::EVM ? 'evm' :
+                checker::VALUE_PREFIX[$question->kind()]);
         }
         if ($question->checktype === checker::ERRORS) {
             return html_writer::tag('p', get_string('feedback_errors', 'qtype_projectlab', [
@@ -289,14 +290,15 @@ class qtype_projectlab_renderer extends qtype_renderer {
     }
 
     /**
-     * How many numbers of an earned value exercise are right and which are not.
+     * How many numbers of an earned value, risk or procurement exercise are right and which are not.
      *
      * @param array $check
+     * @param string $prefix of the strings that name the values
      * @return string
      */
-    protected function evm_feedback(array $check): string {
+    protected function values_feedback(array $check, string $prefix): string {
         $lines = array_map(fn($key) => get_string('feedback_wrong', 'qtype_projectlab', ['item' => s($key),
-            'aspects' => get_string('evm_' . $key, 'filter_projectlab')]), $check['wrong']);
+            'aspects' => get_string($prefix . '_' . $key, 'filter_projectlab')]), $check['wrong']);
         return html_writer::tag('p', get_string('feedback_cpm', 'qtype_projectlab', $check)) . $this->differences($lines);
     }
 
@@ -337,8 +339,8 @@ class qtype_projectlab_renderer extends qtype_renderer {
                 'answer' => json_decode(checker::cpm_solution($question))];
             return html_writer::tag('p', $label) . $this->diagram($id, $question->referencediagram, $label, '', $task);
         }
-        if ($question->checktype === checker::EVM) {
-            return html_writer::tag('p', $label) . $this->diagram($id, checker::evm_solution($question), $label, '');
+        if (checker::is_values($question->checktype)) {
+            return html_writer::tag('p', $label) . $this->diagram($id, checker::answer_solution($question), $label, '');
         }
         return html_writer::tag('p', $label) . $this->diagram($id, $question->referencediagram, $label, '');
     }

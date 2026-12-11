@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0 (not released)
+
+- Check `risk`: the student works out the asked values of a risk register (scores, levels, expected values, total, highest risk), of a Monte Carlo run (chance of meeting the deadline, P50, P80, P90), of make or buy (costs, cheaper way, break-even quantity) or of a weighted matrix of vendors (weighted scores, best choice); the teacher chooses which in the exercise.
+
 ## 0.6.0 (not released)
 
 - Check `evm`: the student works out the asked indices and forecasts of earned value (CV, SV, CPI, SPI, EAC, ETC, VAC, TCPI and the cost and schedule status) from the cumulative figures; the teacher chooses which and the forecast method in the exercise.

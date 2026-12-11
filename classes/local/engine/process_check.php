@@ -25,7 +25,7 @@
 namespace qtype_projectlab\local\engine;
 
 /**
- * The checks order_sort, scrum_sim, doc_lint and evm over models as arrays, and what a student starts from.
+ * The checks order_sort, scrum_sim, doc_lint, evm and risk over models as arrays, and what a student starts from.
  *
  * @package    qtype_projectlab
  * @copyright  2026 Boban Blagojević
@@ -169,6 +169,142 @@ class process_check {
     }
 
     /**
+     * A whole number within a distance of the right one.
+     *
+     * @param mixed $value
+     * @param int $right
+     * @param int $limit
+     * @return bool
+     */
+    private static function within($value, int $right, int $limit = 0): bool {
+        return is_int($value) && abs($value - $right) <= $limit;
+    }
+
+    /**
+     * The single checks of a risk register: [key, right] pairs.
+     *
+     * @param array $reference
+     * @param array $given
+     * @return array[]
+     */
+    private static function risk_checks(array $reference, array $given): array {
+        $result = process_risk::assess($reference);
+        $keys = array_filter(
+            $reference['ask'] ?? process_model::ASK_OF_KIND['risk'],
+            fn($key) => ($key !== 'emv' && $key !== 'total') || $result['total'] !== null
+        );
+        $checks = [];
+        foreach ($keys as $key) {
+            if ($key === 'total') {
+                $known = count(array_filter(array_column($result['rows'], 'emv'), fn($v) => $v !== null));
+                $checks[] = [$key, self::within($given['total'] ?? null, $result['total'], $known)];
+            } else if ($key === 'top') {
+                $checks[] = [$key, ($given['top'] ?? null) === $result['top']];
+            } else {
+                foreach ($result['rows'] as $i => $row) {
+                    if ($row[$key] === null) {
+                        continue;
+                    }
+                    $value = $given[$key][$i] ?? null;
+                    $checks[] = [$key, $key === 'level' ? $value === $row['level']
+                        : self::within($value, $row[$key], $key === 'emv' ? 1 : 0)];
+                }
+            }
+        }
+        return $checks;
+    }
+
+    /**
+     * The single checks of a Monte Carlo run.
+     *
+     * @param array $reference
+     * @param array $given
+     * @return array[]
+     */
+    private static function montecarlo_checks(array $reference, array $given): array {
+        $result = process_risk::simulate($reference);
+        $checks = [];
+        foreach ($reference['ask'] ?? process_model::ASK_OF_KIND['montecarlo'] as $key) {
+            if ($result[$key] !== null) {
+                $checks[] = [$key, self::within($given[$key] ?? null, $result[$key], $key === 'chance' ? 1 : 0)];
+            }
+        }
+        return $checks;
+    }
+
+    /**
+     * The single checks of make or buy.
+     *
+     * @param array $reference
+     * @param array $given
+     * @return array[]
+     */
+    private static function makebuy_checks(array $reference, array $given): array {
+        $result = process_procure::make_buy($reference);
+        $checks = [];
+        foreach ($reference['ask'] ?? process_model::ASK_OF_KIND['makebuy'] as $key) {
+            if ($result[$key] !== null) {
+                $checks[] = [$key, $key === 'best' ? ($given['best'] ?? null) === $result['best']
+                    : self::within($given[$key] ?? null, $result[$key])];
+            }
+        }
+        return $checks;
+    }
+
+    /**
+     * The single checks of the weighted score of vendors.
+     *
+     * @param array $reference
+     * @param array $given
+     * @return array[]
+     */
+    private static function vendors_checks(array $reference, array $given): array {
+        $result = process_procure::rate($reference);
+        $checks = [];
+        foreach ($reference['ask'] ?? process_model::ASK_OF_KIND['vendors'] as $key) {
+            if ($key === 'best') {
+                $checks[] = [$key, in_array($given['best'] ?? null, $result['tied'], true)];
+                continue;
+            }
+            foreach ($result['totals'] as $i => $total) {
+                $checks[] = [$key, self::within($given['totals'][$i] ?? null, $total)];
+            }
+        }
+        return $checks;
+    }
+
+    /**
+     * Mark the numbers a student worked out in an exercise of risk or procurement: a risk register, a Monte Carlo run,
+     * make or buy and the weighted score of vendors. Each asked number counts the same; the money of a risk may be one
+     * off, the total as many off as there are values, and the chance one percent.
+     *
+     * @param array $reference a risk, montecarlo, makebuy or vendors model with the ask list
+     * @param array $answer a model of the same kind with the answer
+     * @return array fraction, right, total, wrong (the keys that were not right) and keys (all that were asked)
+     */
+    public static function grade_risk(array $reference, array $answer): array {
+        $given = $answer['answer'] ?? [];
+        $checks = match ($reference['kind']) {
+            'risk' => self::risk_checks($reference, $given),
+            'montecarlo' => self::montecarlo_checks($reference, $given),
+            'makebuy' => self::makebuy_checks($reference, $given),
+            default => self::vendors_checks($reference, $given),
+        };
+        $wrong = [];
+        $keys = [];
+        $right = 0;
+        foreach ($checks as [$key, $ok]) {
+            $keys[$key] = true;
+            $right += (int)$ok;
+            if (!$ok) {
+                $wrong[$key] = true;
+            }
+        }
+        return ['fraction' => $checks ? fixed::ratio($right, count($checks)) : 0, 'right' => $right,
+            'total' => count($checks), 'wrong' => array_keys($wrong), 'keys' => array_keys($keys)];
+    }
+
+    /**
      * What a student starts an exercise with.
      *
      * @param \stdClass $model a valid process model
@@ -186,7 +322,7 @@ class process_check {
             $start->cards = array_map(fn($text) => (object)['text' => $text], $shuffled);
         } else if ($model->kind === 'scrum') {
             unset($start->plans);
-        } else if ($model->kind === 'evm') {
+        } else if (in_array($model->kind, ['evm', 'risk', 'montecarlo', 'makebuy', 'vendors'], true)) {
             unset($start->answer);
         } else if ($model->kind === 'story') {
             $start->story = '';

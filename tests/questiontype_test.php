@@ -56,7 +56,7 @@ final class questiontype_test extends \advanced_testcase {
         $questions = $generator->get_plugin_generator('core_question');
         $category = $questions->create_question_category(['contextid' => \context_module::instance($quiz->cmid)->id]);
         $created = [];
-        foreach (['match', 'errors', 'wbs', 'cpm', 'gantt', 'cards', 'scrum', 'story', 'evm'] as $which) {
+        foreach (['match', 'errors', 'wbs', 'cpm', 'gantt', 'cards', 'scrum', 'story', 'evm', 'risk'] as $which) {
             $question = $questions->create_question('projectlab', $which, ['category' => $category->id]);
             quiz_add_quiz_question($question->id, $quiz);
             $created[$which] = \question_bank::load_question($question->id);
@@ -162,6 +162,12 @@ final class questiontype_test extends \advanced_testcase {
         $noask['periods'] = [['name' => 'A', 'pv' => 0, 'ev' => 0, 'ac' => 100000]];
         $noask['bac'] = 100000;
         $this->assertSame(['referencediagram'], $plan('evm', ['referencediagram' => json_encode($noask)]));
+        $this->assertSame([], $plan('risk', []));
+        // Nothing to work out: the values of money are asked, but the risks have no money.
+        $nomoney = (array)json_decode($helper->get_projectlab_question_form_data_risk()->referencediagram);
+        $nomoney['ask'] = ['emv', 'total'];
+        $nomoney['risks'] = [['name' => 'A', 'p' => 1, 'i' => 1]];
+        $this->assertSame(['referencediagram'], $plan('risk', ['referencediagram' => json_encode($nomoney)]));
         $this->assertSame(['diagramkind'], $errors(['diagramkind' => 'story']));
     }
 
@@ -175,7 +181,7 @@ final class questiontype_test extends \advanced_testcase {
         $this->setAdminUser();
         [, $questions] = $this->make_quiz();
         $format = new \qformat_xml();
-        foreach (['errors', 'cpm', 'gantt', 'cards', 'scrum', 'story', 'evm'] as $which) {
+        foreach (['errors', 'cpm', 'gantt', 'cards', 'scrum', 'story', 'evm', 'risk'] as $which) {
             $questiondata = \question_bank::load_question_data($questions[$which]->id);
             $xml = $format->writequestion($questiondata);
             $imported = $format->readquestions(explode("\n", "<quiz>{$xml}</quiz>"));
@@ -231,7 +237,7 @@ final class questiontype_test extends \advanced_testcase {
             return (array)$r;
         }, $records));
         $after = $DB->get_records('qtype_projectlab_options', null, 'id');
-        $this->assertCount(9, $before);
+        $this->assertCount(10, $before);
         $this->assertEquals($strip($before), $strip($after));
     }
 }

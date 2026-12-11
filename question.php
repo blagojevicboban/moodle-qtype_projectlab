@@ -136,7 +136,7 @@ class qtype_projectlab_question extends question_graded_automatically {
         if ($this->checktype === checker::DOC) {
             return trim(($model->story ?? '') . ($model->criteria ?? '')) !== '';
         }
-        if ($this->checktype === checker::EVM) {
+        if (checker::is_values($this->checktype)) {
             return !empty((array)($model->answer ?? []));
         }
         return true;
@@ -192,10 +192,10 @@ class qtype_projectlab_question extends question_graded_automatically {
         if ($this->checktype === checker::DOC) {
             return shorten_text(trim(($model->story ?? '') . ' ' . ($model->criteria ?? '')), 300);
         }
-        if ($this->checktype === checker::EVM) {
+        if (checker::is_values($this->checktype)) {
             $pairs = [];
             foreach ((array)($model->answer ?? []) as $key => $value) {
-                $pairs[] = "{$key} = {$value}";
+                $pairs[] = $key . ' = ' . (is_array($value) ? json_encode($value) : $value);
             }
             return get_string('summary_plan', 'qtype_projectlab', shorten_text(implode(', ', $pairs), 200));
         }
@@ -217,8 +217,8 @@ class qtype_projectlab_question extends question_graded_automatically {
         if ($this->checktype === checker::CPM) {
             return ['answer' => checker::cpm_solution($this)];
         }
-        if ($this->checktype === checker::EVM) {
-            return ['answer' => checker::evm_solution($this)];
+        if (checker::is_values($this->checktype)) {
+            return ['answer' => checker::answer_solution($this)];
         }
         return ['answer' => $this->referencediagram];
     }

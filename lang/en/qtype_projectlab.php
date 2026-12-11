@@ -44,6 +44,7 @@ $string['check_doc_lint'] = 'Write a user story with acceptance criteria';
 $string['check_evm'] = 'Work out earned value (CPI, SPI, forecast)';
 $string['check_gantt_target'] = 'Change a schedule to meet a target';
 $string['check_order_sort'] = 'Put cards in order or into categories';
+$string['check_risk'] = 'Work out risks, a simulation or procurement values';
 $string['check_scrum_sim'] = 'Plan a Scrum sprint';
 $string['check_uml_errors'] = 'Find and correct the errors of a diagram';
 $string['check_uml_match'] = 'Draw or complete a diagram';
@@ -62,7 +63,9 @@ Schedule target: the student gets the starting schedule and shortens and delays 
 
 Cards, sprint and user story: the exercise is written in the correct diagram only; the student gets it without the solution.
 
-Earned value: the periods with planned value, earned value and actual cost are given; the student works out the asked indices and the forecast. Which ones, and how the forecast is worked out, is written in the correct diagram.';
+Earned value: the periods with planned value, earned value and actual cost are given; the student works out the asked indices and the forecast. Which ones, and how the forecast is worked out, is written in the correct diagram.
+
+Risks and procurement: the register, the schedule with estimates, the costs or the matrix are given; the student works out the asked values. Which ones is written in the correct diagram.';
 $string['columns'] = 'Asked columns';
 $string['columns_help'] = 'The duration of the project is always asked as well.';
 $string['copyreference'] = 'Copy the correct diagram into the starting one';
@@ -113,13 +116,17 @@ $string['kind_class'] = 'Class diagram';
 $string['kind_component'] = 'Component diagram';
 $string['kind_deployment'] = 'Deployment diagram';
 $string['kind_evm'] = 'Earned value of a project';
+$string['kind_makebuy'] = 'Make or buy';
+$string['kind_montecarlo'] = 'Monte Carlo simulation of a schedule';
 $string['kind_order'] = 'Cards to put in order';
+$string['kind_risk'] = 'Risk register';
 $string['kind_schedule'] = 'Schedule of activities';
 $string['kind_scrum'] = 'Scrum sprint';
 $string['kind_sequence'] = 'Sequence diagram';
 $string['kind_sort'] = 'Cards to sort into categories';
 $string['kind_story'] = 'User story';
 $string['kind_usecase'] = 'Use case diagram';
+$string['kind_vendors'] = 'Weighted matrix of vendors';
 $string['kind_wbs'] = 'Work breakdown structure (WBS)';
 $string['memberweight'] = 'Weight of an attribute or operation';
 $string['penaltyweight'] = 'Cost of an extra item or a new error';
