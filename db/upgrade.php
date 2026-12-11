@@ -42,5 +42,21 @@ function xmldb_qtype_projectlab_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121101, 'qtype', 'projectlab');
     }
 
+    if ($oldversion < 2026121300) {
+        // The plan checks of version 0.4.0.
+        $table = new xmldb_table('qtype_projectlab_options');
+        $fields = [
+            new xmldb_field('cpmcolumns', XMLDB_TYPE_CHAR, '100', null, null, null, null, 'penaltyweight'),
+            new xmldb_field('targetdays', XMLDB_TYPE_INTEGER, '6', null, XMLDB_NOTNULL, null, '0', 'cpmcolumns'),
+            new xmldb_field('budget', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '-1', 'targetdays'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026121300, 'qtype', 'projectlab');
+    }
+
     return true;
 }

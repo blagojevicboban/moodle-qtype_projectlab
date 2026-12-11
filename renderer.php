@@ -49,11 +49,23 @@ class qtype_projectlab_renderer extends qtype_renderer {
         $answer = $qa->get_last_qt_var('answer');
         $answer = is_string($answer) ? $answer : '';
         $shown = checker::diagram($answer, $question->kind()) ? $answer : $question->start();
+        $task = [];
+        if ($question->checktype === checker::CPM) {
+            // The network is given; what the student writes are the numbers.
+            $shown = $question->referencediagram;
+            $task = ['type' => 'cpm', 'columns' => checker::columns($question), 'readonly' => (bool)$options->readonly,
+                'answer' => checker::cpm_answer($answer) ?? (object)[]];
+        } else if ($question->checktype === checker::GANTT && !$options->readonly) {
+            $task = ['type' => 'lock', 'start' => json_decode($question->start())];
+        }
 
         $output = html_writer::div($question->format_questiontext($qa), 'qtext');
+        if ($question->checktype === checker::GANTT) {
+            $output .= $this->requirements($question);
+        }
         $label = get_string('diagramlabel', 'qtype_projectlab');
         $host = $name . '_editor';
-        $output .= $this->diagram($host, $shown, $label, $options->readonly ? '' : $name);
+        $output .= $this->diagram($host, $shown, $label, $options->readonly ? '' : $name, $task);
         if (!$options->readonly) {
             $field = html_writer::tag('label', get_string('answerjson', 'qtype_projectlab'), ['for' => $name]);
             $field .= html_writer::tag('textarea', s($answer), ['name' => $name, 'id' => $name, 'rows' => 4,
@@ -68,18 +80,38 @@ class qtype_projectlab_renderer extends qtype_renderer {
     }
 
     /**
+     * What the changed schedule of a gantt_target question has to meet.
+     *
+     * @param qtype_projectlab_question $question
+     * @return string
+     */
+    protected function requirements(qtype_projectlab_question $question): string {
+        $lines = [get_string('requirement_target', 'qtype_projectlab', (int)$question->targetdays),
+            get_string('requirement_overload', 'qtype_projectlab')];
+        if ($question->budget >= 0) {
+            $lines[] = get_string('requirement_budget', 'qtype_projectlab', (int)$question->budget);
+        }
+        $items = array_map(fn($line) => html_writer::tag('li', $line), $lines);
+        return html_writer::tag('ul', implode('', $items), ['class' => 'qtype-projectlab-requirements']);
+    }
+
+    /**
      * An element that qtype_projectlab/embed fills with the editor or the drawing of a diagram.
      *
      * @param string $id
      * @param string $json the diagram to start with
      * @param string $label accessible name
      * @param string $fieldid id of the field to write into, empty for a read-only drawing
+     * @param array $task of a plan editor
      * @return string
      */
-    protected function diagram(string $id, string $json, string $label, string $fieldid): string {
+    protected function diagram(string $id, string $json, string $label, string $fieldid, array $task = []): string {
         $this->page->requires->js_call_amd('qtype_projectlab/embed', 'init', [$id, $fieldid]);
-        return html_writer::div('', 'qtype-projectlab-diagram my-2', ['id' => $id, 'data-diagram' => $json,
-            'data-label' => $label]);
+        $attributes = ['id' => $id, 'data-diagram' => $json, 'data-label' => $label];
+        if ($task) {
+            $attributes['data-task'] = json_encode($task);
+        }
+        return html_writer::div('', 'qtype-projectlab-diagram my-2', $attributes);
     }
 
     /**
@@ -94,6 +126,15 @@ class qtype_projectlab_renderer extends qtype_renderer {
         $check = $question->check($qa->get_last_qt_data());
         if (!$check) {
             return '';
+        }
+        if ($question->checktype === checker::CPM) {
+            return $this->cpm_feedback($check);
+        }
+        if ($question->checktype === checker::GANTT) {
+            return $this->gantt_feedback($question, $check);
+        }
+        if ($question->checktype === checker::WBS) {
+            return $this->wbs_feedback($check);
         }
         if ($question->checktype === checker::ERRORS) {
             return html_writer::tag('p', get_string('feedback_errors', 'qtype_projectlab', [
@@ -120,11 +161,91 @@ class qtype_projectlab_renderer extends qtype_renderer {
         if ($result['forbidden']) {
             $lines[] = get_string('feedback_forbidden', 'qtype_projectlab', $result['forbidden']);
         }
+        return $this->differences($lines);
+    }
+
+    /**
+     * A list of what differs.
+     *
+     * @param string[] $lines already escaped
+     * @return string
+     */
+    protected function differences(array $lines): string {
         if (!$lines) {
             return '';
         }
         $items = array_map(fn($line) => html_writer::tag('li', $line), array_slice($lines, 0, self::MAX_LISTED));
         return html_writer::tag('ul', implode('', $items), ['class' => 'qtype-projectlab-differences']);
+    }
+
+    /**
+     * How many numbers of a network are right and which are not.
+     *
+     * @param array $check
+     * @return string
+     */
+    protected function cpm_feedback(array $check): string {
+        $lines = [];
+        foreach ($check['wrong'] as $wrong) {
+            [$id, $column] = array_pad(explode(' ', $wrong, 2), 2, '');
+            $lines[] = $column === '' ? get_string('plan_projectduration', 'filter_projectlab')
+                : get_string('feedback_wrong', 'qtype_projectlab', ['item' => s($id),
+                    'aspects' => get_string('col_' . $column, 'filter_projectlab')]);
+        }
+        return html_writer::tag('p', get_string('feedback_cpm', 'qtype_projectlab', $check)) . $this->differences($lines);
+    }
+
+    /**
+     * Which requirements the changed schedule meets.
+     *
+     * @param qtype_projectlab_question $question
+     * @param array $check
+     * @return string
+     */
+    protected function gantt_feedback(qtype_projectlab_question $question, array $check): string {
+        if ($check['changed']) {
+            return html_writer::tag('p', get_string('feedback_gantt_changed', 'qtype_projectlab'));
+        }
+        $values = ['duration' => $check['duration'], 'overload' => $check['overload'], 'budget' => $check['cost']];
+        $lines = [];
+        foreach ($check['met'] as $key => $met) {
+            if ($key === 'budget' && $question->budget < 0) {
+                continue;
+            }
+            $detail = get_string('feedback_gantt_' . $key, 'qtype_projectlab', $values[$key]);
+            $lines[] = get_string($met ? 'feedback_met' : 'feedback_notmet', 'qtype_projectlab', $detail);
+        }
+        return $this->differences($lines);
+    }
+
+    /**
+     * What differs from the correct work breakdown structure.
+     *
+     * @param array $check
+     * @return string
+     */
+    protected function wbs_feedback(array $check): string {
+        $lines = [];
+        $missing = 0;
+        foreach ($check['items'] as $item) {
+            if (!$item['present']) {
+                $missing++;
+            } else if ($item['wrong']) {
+                $aspects = array_map(fn($a) => get_string('aspect_wbs_' . $a, 'qtype_projectlab'), $item['wrong']);
+                $lines[] = get_string('feedback_wrong', 'qtype_projectlab', ['item' => s($item['label']),
+                    'aspects' => implode(', ', $aspects)]);
+            }
+        }
+        foreach ($check['extras'] as $extra) {
+            $lines[] = get_string('feedback_extra', 'qtype_projectlab', s($extra));
+        }
+        foreach ($check['rule'] as $name) {
+            $lines[] = get_string('feedback_rule', 'qtype_projectlab', s($name));
+        }
+        if ($missing) {
+            $lines[] = get_string('feedback_missing_item', 'qtype_projectlab', $missing);
+        }
+        return $this->differences($lines);
     }
 
     /**
@@ -140,6 +261,12 @@ class qtype_projectlab_renderer extends qtype_renderer {
         }
         $label = get_string('correctdiagram', 'qtype_projectlab');
         $id = $qa->get_qt_field_name('answer') . '_correct';
+        if ($question->checktype === checker::CPM) {
+            // The numbers filled in, as the student would write them.
+            $task = ['type' => 'cpm', 'columns' => checker::columns($question), 'readonly' => true,
+                'answer' => json_decode(checker::cpm_solution($question))];
+            return html_writer::tag('p', $label) . $this->diagram($id, $question->referencediagram, $label, '', $task);
+        }
         return html_writer::tag('p', $label) . $this->diagram($id, $question->referencediagram, $label, '');
     }
 }

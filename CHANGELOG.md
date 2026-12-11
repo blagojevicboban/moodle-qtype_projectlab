@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 (not released)
+
+- Checks `wbs`, `cpm` and `gantt_target` on work breakdown structures and schedules, graded on the server.
+
 ## 0.3.0 (not released)
 
 - Questions with sequence, activity, component and deployment diagrams.

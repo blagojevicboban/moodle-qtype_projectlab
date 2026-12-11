@@ -24,7 +24,7 @@
  */
 
 /**
- * Two questions about a small library: draw the diagram, and correct a faulty one.
+ * Questions about a small library: draw a diagram, correct a faulty one, and the three checks of plans.
  *
  * @package    qtype_projectlab
  * @category   test
@@ -38,7 +38,7 @@ class qtype_projectlab_test_helper extends question_test_helper {
      * @return string[]
      */
     public function get_test_questions() {
-        return ['match', 'errors'];
+        return ['match', 'errors', 'wbs', 'cpm', 'gantt'];
     }
 
     /**
@@ -98,6 +98,89 @@ class qtype_projectlab_test_helper extends question_test_helper {
         $form->relationweight = 2;
         $form->memberweight = 1;
         $form->penaltyweight = 500;
+        $form->cpmcolumns = '';
+        $form->targetdays = 0;
+        $form->budget = -1;
+        return $form;
+    }
+
+    /**
+     * A correct work breakdown structure.
+     *
+     * @return array
+     */
+    public static function structure(): array {
+        return ['schema' => 'projectlab-plan-v1', 'kind' => 'wbs', 'items' => [
+            ['id' => 'p', 'name' => 'Library'],
+            ['id' => 'a', 'name' => 'Analysis', 'parent' => 'p'],
+            ['id' => 'b', 'name' => 'Design', 'parent' => 'p'],
+        ]];
+    }
+
+    /**
+     * A project of three activities: A, then B and C side by side. It lasts 7 days.
+     *
+     * @return array
+     */
+    public static function network(): array {
+        return ['schema' => 'projectlab-plan-v1', 'kind' => 'schedule', 'activities' => [
+            ['id' => 'A', 'name' => 'Analysis', 'duration' => 2, 'min' => 1, 'cost' => 100],
+            ['id' => 'B', 'name' => 'Database', 'duration' => 5, 'min' => 3, 'cost' => 200,
+                'after' => [['id' => 'A']], 'who' => ['Ana']],
+            ['id' => 'C', 'name' => 'Screens', 'duration' => 3, 'after' => [['id' => 'A']], 'who' => ['Boris']],
+        ]];
+    }
+
+    /**
+     * The same project in 6 days: B one day shorter.
+     *
+     * @return array
+     */
+    public static function solution(): array {
+        $model = self::network();
+        $model['activities'][1]['duration'] = 4;
+        return $model;
+    }
+
+    /**
+     * Form data: the work breakdown structure.
+     *
+     * @return stdClass
+     */
+    public function get_projectlab_question_form_data_wbs(): stdClass {
+        $form = self::form_data('Structure the library', 'wbs', '');
+        $form->diagramkind = 'wbs';
+        $form->referencediagram = json_encode(self::structure());
+        $form->synonyms = 'Design = Planning';
+        return $form;
+    }
+
+    /**
+     * Form data: the numbers of the network.
+     *
+     * @return stdClass
+     */
+    public function get_projectlab_question_form_data_cpm(): stdClass {
+        $form = self::form_data('Critical path', 'cpm', '');
+        $form->diagramkind = 'schedule';
+        $form->referencediagram = json_encode(self::network());
+        $form->synonyms = '';
+        $form->cpmcolumns = 'es,float,critical';
+        return $form;
+    }
+
+    /**
+     * Form data: finish the project in 6 days.
+     *
+     * @return stdClass
+     */
+    public function get_projectlab_question_form_data_gantt(): stdClass {
+        $form = self::form_data('Shorten the project', 'gantt_target', json_encode(self::network()));
+        $form->diagramkind = 'schedule';
+        $form->referencediagram = json_encode(self::solution());
+        $form->synonyms = '';
+        $form->targetdays = 6;
+        $form->budget = 200;
         return $form;
     }
 
@@ -154,5 +237,32 @@ class qtype_projectlab_test_helper extends question_test_helper {
      */
     public function make_projectlab_question_errors(): qtype_projectlab_question {
         return self::question($this->get_projectlab_question_form_data_errors());
+    }
+
+    /**
+     * The work breakdown structure.
+     *
+     * @return qtype_projectlab_question
+     */
+    public function make_projectlab_question_wbs(): qtype_projectlab_question {
+        return self::question($this->get_projectlab_question_form_data_wbs());
+    }
+
+    /**
+     * The numbers of the network.
+     *
+     * @return qtype_projectlab_question
+     */
+    public function make_projectlab_question_cpm(): qtype_projectlab_question {
+        return self::question($this->get_projectlab_question_form_data_cpm());
+    }
+
+    /**
+     * The schedule to shorten.
+     *
+     * @return qtype_projectlab_question
+     */
+    public function make_projectlab_question_gantt(): qtype_projectlab_question {
+        return self::question($this->get_projectlab_question_form_data_gantt());
     }
 }

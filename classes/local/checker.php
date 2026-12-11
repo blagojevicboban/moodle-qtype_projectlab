@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * The two checks of the question type, over the texts stored with a question.
+ * The checks of the question type, over the texts stored with a question.
  *
  * @package    qtype_projectlab
  * @copyright  2026 Boban Blagojević
@@ -24,6 +24,9 @@
 
 namespace qtype_projectlab\local;
 
+use qtype_projectlab\local\engine\plan_check;
+use qtype_projectlab\local\engine\plan_cpm;
+use qtype_projectlab\local\engine\plan_model;
 use qtype_projectlab\local\engine\uml_canon;
 use qtype_projectlab\local\engine\uml_model;
 
@@ -40,6 +43,28 @@ class checker {
 
     /** @var string Correct the deliberate errors of a diagram. */
     public const ERRORS = 'uml_errors';
+
+    /** @var string Draw or complete a work breakdown structure. */
+    public const WBS = 'wbs';
+
+    /** @var string Fill in the numbers of a network. */
+    public const CPM = 'cpm';
+
+    /** @var string Change a schedule so that it meets a target. */
+    public const GANTT = 'gantt_target';
+
+    /** @var string[] All checks. */
+    public const CHECKS = [self::MATCH, self::ERRORS, self::WBS, self::CPM, self::GANTT];
+
+    /**
+     * Is the check one of a plan rather than of a UML diagram?
+     *
+     * @param string $checktype
+     * @return bool
+     */
+    public static function is_plan(string $checktype): bool {
+        return in_array($checktype, [self::WBS, self::CPM, self::GANTT], true);
+    }
 
     /**
      * Read the accepted names: one "Name = other, other" per line.
@@ -72,7 +97,7 @@ class checker {
     }
 
     /**
-     * A diagram of a given kind, or of any supported kind.
+     * A diagram or plan of a given kind, or of any supported kind.
      *
      * @param mixed $json
      * @param string|null $kind
@@ -82,17 +107,33 @@ class checker {
         if (!is_string($json)) {
             return null;
         }
-        [$model] = uml_model::parse($json);
+        [$model] = self::parse($json);
         return $model && ($kind === null || $model->kind === $kind) ? $model : null;
     }
 
     /**
-     * An empty diagram.
+     * Parse the JSON of a UML diagram or of a plan, whichever its schema names.
+     *
+     * @param string $json
+     * @return array [\stdClass|null $model, string[] $errors]
+     */
+    public static function parse(string $json): array {
+        $decoded = json_decode($json);
+        $plan = is_object($decoded) && ($decoded->schema ?? null) === plan_model::SCHEMA;
+        return $plan ? plan_model::parse($json) : uml_model::parse($json);
+    }
+
+    /**
+     * An empty diagram or plan.
      *
      * @param string $kind
      * @return string JSON
      */
     public static function blank(string $kind): string {
+        if (in_array($kind, plan_model::KINDS, true)) {
+            $list = $kind === 'wbs' ? 'items' : 'activities';
+            return json_encode(['schema' => plan_model::SCHEMA, 'kind' => $kind, $list => []]);
+        }
         return json_encode(['schema' => uml_model::SCHEMA, 'kind' => $kind, 'elements' => [], 'relations' => []]);
     }
 
@@ -116,20 +157,78 @@ class checker {
     }
 
     /**
+     * The asked columns of a cpm question.
+     *
+     * @param object $question
+     * @return string[]
+     */
+    public static function columns(object $question): array {
+        $columns = explode(',', (string)($question->cpmcolumns ?? ''));
+        $columns = array_values(array_intersect(plan_check::COLUMNS, $columns));
+        return $columns ?: plan_check::COLUMNS;
+    }
+
+    /**
+     * The correct answers of a cpm question.
+     *
+     * @param object $question
+     * @return string JSON {duration, rows}
+     */
+    public static function cpm_solution(object $question): string {
+        $result = plan_cpm::schedule(self::diagram($question->referencediagram, 'schedule')->activities);
+        $rows = [];
+        foreach ($result['rows'] as $id => $row) {
+            $rows[$id] = array_intersect_key($row, array_flip(self::columns($question)));
+        }
+        return json_encode(['duration' => $result['duration'], 'rows' => (object)$rows]);
+    }
+
+    /**
+     * The decoded answers of a cpm response, when at least one thing is filled in.
+     *
+     * @param mixed $json
+     * @return \stdClass|null
+     */
+    public static function cpm_answer($json): ?\stdClass {
+        $answer = is_string($json) && strlen($json) <= plan_model::LIMITS['bytes'] ? json_decode($json) : null;
+        if (!is_object($answer)) {
+            return null;
+        }
+        $filled = isset($answer->duration);
+        foreach ((array)($answer->rows ?? []) as $row) {
+            $filled = $filled || (is_object($row) && array_filter((array)$row, fn($v) => $v !== null && $v !== false));
+        }
+        return $filled ? $answer : null;
+    }
+
+    /**
      * Grade a response.
      *
      * @param object $question with checktype, referencediagram, startdiagram and the options
-     * @param mixed $answer JSON text of the diagram of the student
+     * @param mixed $answer JSON text of the diagram of the student, or of the numbers of a cpm question
      * @return array|null the result of the check (fraction times 1000, result, ...), null when it cannot be graded
      */
     public static function grade(object $question, $answer): ?array {
         $reference = self::diagram($question->referencediagram);
+        if ($question->checktype === self::CPM) {
+            $filled = $reference ? self::cpm_answer($answer) : null;
+            return $filled ? plan_check::grade_cpm($reference, $filled, self::columns($question)) : null;
+        }
         $given = $reference ? self::diagram($answer, $reference->kind) : null;
         if (!$given) {
             return null;
         }
         $start = self::diagram($question->startdiagram, $reference->kind);
         $options = self::options($question);
+        if ($question->checktype === self::GANTT) {
+            $options = ['target' => (int)$question->targetdays, 'budget' => (int)$question->budget];
+            return $start ? plan_check::grade_gantt($start, $given, $options) : null;
+        }
+        if ($question->checktype === self::WBS) {
+            $options = ['weight' => $options['weights']['element'], 'penalty' => $options['penalty'],
+                'accept' => $options['accept']];
+            return plan_check::grade_wbs($reference, $given, $start, $options);
+        }
         if ($question->checktype === self::ERRORS) {
             return $start ? uml_canon::grade_errors($reference, $start, $given, $options) : null;
         }

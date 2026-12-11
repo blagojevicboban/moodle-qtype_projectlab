@@ -42,7 +42,8 @@ class backup_qtype_projectlab_plugin extends backup_qtype_plugin {
         $plugin->add_child($pluginwrapper);
 
         $options = new backup_nested_element('projectlab', ['id'], ['checktype', 'referencediagram', 'startdiagram',
-            'synonyms', 'forbidden', 'elementweight', 'relationweight', 'memberweight', 'penaltyweight']);
+            'synonyms', 'forbidden', 'elementweight', 'relationweight', 'memberweight', 'penaltyweight',
+            'cpmcolumns', 'targetdays', 'budget']);
         $pluginwrapper->add_child($options);
 
         $options->set_source_table('qtype_projectlab_options', ['questionid' => backup::VAR_PARENTID]);

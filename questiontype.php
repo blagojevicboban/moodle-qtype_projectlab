@@ -29,7 +29,8 @@ require_once($CFG->dirroot . '/question/engine/lib.php');
 
 /**
  * The ProjectLab question type: a UML diagram drawn in the editor of filter_projectlab and compared on the server with the
- * correct one (uml_match), or a diagram with deliberate errors that the student corrects (uml_errors).
+ * correct one (uml_match), or a diagram with deliberate errors that the student corrects (uml_errors); and plans: a work
+ * breakdown structure (wbs), the numbers of a network (cpm) or a schedule that has to meet a target (gantt_target).
  *
  * @package    qtype_projectlab
  * @copyright  2026 Boban Blagojević
@@ -43,7 +44,24 @@ class qtype_projectlab extends question_type {
      */
     public function extra_question_fields(): array {
         return ['qtype_projectlab_options', 'checktype', 'referencediagram', 'startdiagram', 'synonyms', 'forbidden',
-            'elementweight', 'relationweight', 'memberweight', 'penaltyweight'];
+            'elementweight', 'relationweight', 'memberweight', 'penaltyweight', 'cpmcolumns', 'targetdays', 'budget'];
+    }
+
+    /**
+     * Turn the check boxes of the columns and the empty numbers of the form into what is stored.
+     *
+     * @param stdClass $question
+     * @return mixed
+     */
+    public function save_question_options($question) {
+        if (isset($question->columns)) {
+            $question->cpmcolumns = implode(',', array_keys(array_filter((array)$question->columns)));
+        }
+        $question->cpmcolumns = $question->cpmcolumns ?? '';
+        $question->targetdays = (int)($question->targetdays ?? 0);
+        $budget = (string)($question->budget ?? '');
+        $question->budget = $budget === '' ? -1 : (int)$budget;
+        return parent::save_question_options($question);
     }
 
     /**

@@ -23,6 +23,8 @@
  */
 
 use qtype_projectlab\local\checker;
+use qtype_projectlab\local\engine\plan_check;
+use qtype_projectlab\local\engine\plan_model;
 use qtype_projectlab\local\engine\uml_model;
 
 /**
@@ -43,13 +45,14 @@ class qtype_projectlab_edit_form extends question_edit_form {
 
         $mform->addElement('header', 'checkheader', get_string('checkheader', 'qtype_projectlab'));
         $mform->setExpanded('checkheader');
-        $mform->addElement('select', 'checktype', get_string('checktype', 'qtype_projectlab'), [
-            checker::MATCH => get_string('check_uml_match', 'qtype_projectlab'),
-            checker::ERRORS => get_string('check_uml_errors', 'qtype_projectlab'),
-        ]);
+        $checks = [];
+        foreach (checker::CHECKS as $check) {
+            $checks[$check] = get_string('check_' . $check, 'qtype_projectlab');
+        }
+        $mform->addElement('select', 'checktype', get_string('checktype', 'qtype_projectlab'), $checks);
         $mform->addHelpButton('checktype', 'checktype', 'qtype_projectlab');
         $kinds = [];
-        foreach (array_keys(uml_model::TYPES) as $kind) {
+        foreach (array_merge(array_keys(uml_model::TYPES), plan_model::KINDS) as $kind) {
             $kinds[$kind] = get_string('kind_' . $kind, 'qtype_projectlab');
         }
         $mform->addElement('select', 'diagramkind', get_string('diagramkind', 'qtype_projectlab'), $kinds);
@@ -75,6 +78,22 @@ class qtype_projectlab_edit_form extends question_edit_form {
         ));
         $PAGE->requires->js_call_amd('qtype_projectlab/embed', 'form');
 
+        $columns = [];
+        foreach (plan_check::COLUMNS as $column) {
+            $columns[] = $mform->createElement('advcheckbox', $column, '', get_string('col_' . $column, 'filter_projectlab'));
+            $mform->setDefault("columns[{$column}]", 1);
+        }
+        $mform->addGroup($columns, 'columns', get_string('columns', 'qtype_projectlab'), ' ');
+        $mform->addHelpButton('columns', 'columns', 'qtype_projectlab');
+        $mform->hideIf('columns', 'checktype', 'neq', checker::CPM);
+        foreach (['targetdays' => '', 'budget' => ''] as $field => $default) {
+            $mform->addElement('text', $field, get_string($field, 'qtype_projectlab'), ['size' => 8]);
+            $mform->setType($field, PARAM_RAW_TRIMMED);
+            $mform->setDefault($field, $default);
+            $mform->addHelpButton($field, $field, 'qtype_projectlab');
+            $mform->hideIf($field, 'checktype', 'neq', checker::GANTT);
+        }
+
         $mform->addElement('header', 'gradingheader', get_string('gradingheader', 'qtype_projectlab'));
         $mform->setExpanded('gradingheader');
         $mform->addElement('textarea', 'synonyms', get_string('synonyms', 'qtype_projectlab'), ['rows' => 4, 'cols' => 60]);
@@ -95,6 +114,18 @@ class qtype_projectlab_edit_form extends question_edit_form {
         $mform->addElement('select', 'penaltyweight', get_string('penaltyweight', 'qtype_projectlab'), $penalties);
         $mform->setDefault('penaltyweight', 500);
         $mform->addHelpButton('penaltyweight', 'penaltyweight', 'qtype_projectlab');
+
+        // Fields that a check does not use.
+        $uml = [checker::WBS, checker::CPM, checker::GANTT];
+        foreach (['relationweight', 'memberweight', 'forbidden'] as $field) {
+            $mform->hideIf($field, 'checktype', 'in', $uml);
+        }
+        foreach (['synonyms', 'elementweight', 'penaltyweight'] as $field) {
+            $mform->hideIf($field, 'checktype', 'in', [checker::CPM, checker::GANTT]);
+        }
+        foreach (['startdiagram', 'startdiagrameditor', 'copyreference'] as $field) {
+            $mform->hideIf($field, 'checktype', 'eq', checker::CPM);
+        }
     }
 
     /**
@@ -107,10 +138,22 @@ class qtype_projectlab_edit_form extends question_edit_form {
         $question = parent::data_preprocessing($question);
         foreach (
             ['checktype', 'referencediagram', 'startdiagram', 'synonyms', 'forbidden', 'elementweight',
-                'relationweight', 'memberweight', 'penaltyweight'] as $field
+                'relationweight', 'memberweight', 'penaltyweight', 'targetdays', 'budget'] as $field
         ) {
             if (isset($question->options->$field)) {
                 $question->$field = $question->options->$field;
+            }
+        }
+        if (($question->checktype ?? '') !== checker::GANTT) {
+            $question->targetdays = '';
+            $question->budget = '';
+        } else if ((int)($question->budget ?? -1) < 0) {
+            $question->budget = '';
+        }
+        if (!empty($question->options->cpmcolumns)) {
+            $chosen = explode(',', $question->options->cpmcolumns);
+            foreach (plan_check::COLUMNS as $column) {
+                $question->columns[$column] = (int)in_array($column, $chosen, true);
             }
         }
         $reference = checker::diagram($question->referencediagram ?? null);
@@ -130,13 +173,25 @@ class qtype_projectlab_edit_form extends question_edit_form {
     public function validation($fromform, $files) {
         $errors = parent::validation($fromform, $files);
 
+        $check = $fromform['checktype'] ?? '';
+        $needed = [checker::WBS => 'wbs', checker::CPM => 'schedule', checker::GANTT => 'schedule'][$check] ?? null;
+        $kind = (string)($fromform['diagramkind'] ?? '');
+        if ($needed ? $kind !== $needed : in_array($kind, plan_model::KINDS, true)) {
+            $errors['diagramkind'] = get_string('error_checkkind', 'qtype_projectlab');
+            return $errors;
+        }
+        if ($check === checker::CPM) {
+            // There is no starting diagram.
+            $fromform['startdiagram'] = '';
+        }
+
         $diagrams = [];
         foreach (['referencediagram', 'startdiagram'] as $field) {
             $json = trim((string)($fromform[$field] ?? ''));
             if ($json === '') {
                 continue;
             }
-            [$model, $codes] = uml_model::parse($json);
+            [$model, $codes] = checker::parse($json);
             if (!$model) {
                 $errors[$field] = get_string('error_diagram', 'qtype_projectlab', implode(', ', $codes));
             } else if ($model->kind !== ($fromform['diagramkind'] ?? '')) {
@@ -146,15 +201,29 @@ class qtype_projectlab_edit_form extends question_edit_form {
             }
         }
         $reference = $diagrams['referencediagram'] ?? null;
-        if (!isset($errors['referencediagram']) && (!$reference || !$reference->elements)) {
+        if (!isset($errors['referencediagram']) && (!$reference || !self::filled($reference))) {
             $errors['referencediagram'] = get_string('error_noreference', 'qtype_projectlab');
         }
         if (checker::parse_synonyms((string)($fromform['synonyms'] ?? '')) === null) {
             $errors['synonyms'] = get_string('error_synonyms', 'qtype_projectlab');
         }
-        $matcherrors = ($fromform['checktype'] ?? '') === checker::ERRORS;
+        $matcherrors = $check === checker::ERRORS;
         if ($matcherrors && !isset($diagrams['startdiagram']) && !isset($errors['startdiagram'])) {
             $errors['startdiagram'] = get_string('error_nofaulty', 'qtype_projectlab');
+        }
+        if ($check === checker::GANTT) {
+            if (!isset($diagrams['startdiagram']) && !isset($errors['startdiagram'])) {
+                $errors['startdiagram'] = get_string('error_noproblem', 'qtype_projectlab');
+            }
+            if (!preg_match('/\A[0-9]{1,4}\z/', (string)($fromform['targetdays'] ?? ''))) {
+                $errors['targetdays'] = get_string('error_number', 'qtype_projectlab');
+            }
+            if (!preg_match('/\A[0-9]{0,9}\z/', (string)($fromform['budget'] ?? ''))) {
+                $errors['budget'] = get_string('error_number', 'qtype_projectlab');
+            }
+        }
+        if ($check === checker::CPM && !array_filter((array)($fromform['columns'] ?? []))) {
+            $errors['columns'] = get_string('error_columns', 'qtype_projectlab');
         }
         if ($errors) {
             return $errors;
@@ -163,6 +232,20 @@ class qtype_projectlab_edit_form extends question_edit_form {
         // The correct diagram must earn the full mark, and the starting one must leave something to do.
         $question = (object)$fromform;
         $question->startdiagram = trim((string)($fromform['startdiagram'] ?? ''));
+        if ($check === checker::CPM) {
+            return $errors;
+        }
+        if ($check === checker::GANTT) {
+            $question->budget = (string)$question->budget === '' ? -1 : (int)$question->budget;
+            $full = checker::grade($question, $question->referencediagram);
+            $start = checker::grade($question, $question->startdiagram);
+            if (!in_array(false, $start['met'], true)) {
+                $errors['startdiagram'] = get_string('error_nothingtodo', 'qtype_projectlab');
+            } else if ($full['fraction'] < 1000) {
+                $errors['referencediagram'] = get_string('error_notsolved', 'qtype_projectlab');
+            }
+            return $errors;
+        }
         $full = checker::grade($question, $question->referencediagram);
         if ($matcherrors) {
             // Finding errors does not take marks for forbidden names, so look for them in the comparison itself.
@@ -176,6 +259,16 @@ class qtype_projectlab_edit_form extends question_edit_form {
             $errors[$field] = get_string('error_notfull', 'qtype_projectlab');
         }
         return $errors;
+    }
+
+    /**
+     * Is there anything in a diagram or plan?
+     *
+     * @param stdClass $model
+     * @return bool
+     */
+    private static function filled(stdClass $model): bool {
+        return (bool)($model->elements ?? $model->items ?? $model->activities ?? []);
     }
 
     /**

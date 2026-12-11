@@ -28,6 +28,9 @@ namespace qtype_projectlab\local\engine;
  * @covers     \qtype_projectlab\local\engine\prng
  * @covers     \qtype_projectlab\local\engine\uml_model
  * @covers     \qtype_projectlab\local\engine\uml_canon
+ * @covers     \qtype_projectlab\local\engine\plan_model
+ * @covers     \qtype_projectlab\local\engine\plan_cpm
+ * @covers     \qtype_projectlab\local\engine\plan_check
  */
 final class vectors_test extends \basic_testcase {
     /**
@@ -150,6 +153,71 @@ final class vectors_test extends \basic_testcase {
                     $message
                 );
             }
+        }
+    }
+
+    /**
+     * A plan of the vectors.
+     *
+     * @param string $json
+     * @return \stdClass
+     */
+    private function plan(string $json): \stdClass {
+        [$model, $errors] = plan_model::parse($json);
+        $this->assertSame([], $errors, substr($json, 0, 300));
+        return $model;
+    }
+
+    /**
+     * Valid and invalid plans give the same error codes in the same order.
+     */
+    public function test_plan_model(): void {
+        foreach ($this->load('plan-vectors.json')['models'] as $case) {
+            [$model, $errors] = plan_model::parse($case['raw']);
+            $message = substr($case['raw'], 0, 300);
+            $this->assertSame($case['errors'], $errors, $message);
+            $this->assertSame(empty($case['errors']), $model !== null, $message);
+        }
+    }
+
+    /**
+     * The same critical paths, loads and estimates.
+     */
+    public function test_plan_cpm(): void {
+        foreach ($this->load('plan-vectors.json')['schedules'] as $i => $case) {
+            $model = $this->plan($case['raw']);
+            $result = plan_cpm::schedule($model->activities);
+            $message = "schedule {$i}";
+            $this->assertSame($case['result']['duration'], $result['duration'], $message);
+            $this->assertSame($case['result']['critical'], $result['critical'], $message);
+            $this->assertEquals($case['result']['rows'], $result['rows'], $message);
+            $this->assertEquals($case['load'], plan_cpm::load($model, $result), $message);
+            $pert = array_values(array_filter($model->activities, fn($a) => isset($a->pessimistic)));
+            $this->assertEquals($case['pert'], array_map([plan_cpm::class, 'pert'], $pert), $message);
+            $this->assertSame($case['deviation'], plan_cpm::path_deviation($model->activities, $result['critical']), $message);
+        }
+    }
+
+    /**
+     * The same marks of the three plan checks.
+     */
+    public function test_plan_check(): void {
+        $vectors = $this->load('plan-vectors.json');
+        foreach ($vectors['cpm'] as $i => $case) {
+            $result = plan_check::grade_cpm($this->plan($case['reference']), json_decode($case['answer']), $case['columns']);
+            $this->assertEquals($case['result'], $result, "cpm {$i}");
+        }
+        foreach ($vectors['gantt'] as $i => $case) {
+            $start = $this->plan($case['start']);
+            $answer = $this->plan($case['answer']);
+            $this->assertSame($case['cost'], plan_cpm::crash_cost($start->activities, $answer->activities), "gantt {$i}");
+            $this->assertEquals($case['result'], plan_check::grade_gantt($start, $answer, $case['options']), "gantt {$i}");
+        }
+        foreach ($vectors['wbs'] as $i => $case) {
+            $start = $case['start'] === null ? null : $this->plan($case['start']);
+            $reference = $this->plan($case['reference']);
+            $result = plan_check::grade_wbs($reference, $this->plan($case['answer']), $start, $case['options']);
+            $this->assertEquals($case['result'], $result, "wbs {$i}");
         }
     }
 }

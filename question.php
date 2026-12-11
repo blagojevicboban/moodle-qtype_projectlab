@@ -27,6 +27,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->dirroot . '/question/type/questionbase.php');
 
 use qtype_projectlab\local\checker;
+use qtype_projectlab\local\engine\plan_model;
 
 /**
  * A ProjectLab question: the response is the diagram of the student as JSON; the server compares it.
@@ -36,7 +37,7 @@ use qtype_projectlab\local\checker;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class qtype_projectlab_question extends question_graded_automatically {
-    /** @var string uml_match or uml_errors. */
+    /** @var string One of checker::CHECKS. */
     public $checktype = checker::MATCH;
 
     /** @var string The correct diagram. */
@@ -63,10 +64,19 @@ class qtype_projectlab_question extends question_graded_automatically {
     /** @var int Share of the weight that an extra item or a new error costs, times 1000. */
     public $penaltyweight = 500;
 
+    /** @var string Asked columns of a cpm question, separated by commas. */
+    public $cpmcolumns = '';
+
+    /** @var int Duration a gantt_target question asks for, in working days. */
+    public $targetdays = 0;
+
+    /** @var int Largest cost of shortening of a gantt_target question, -1 for none. */
+    public $budget = -1;
+
     /**
-     * The kind of diagram of the question.
+     * The kind of diagram or plan of the question.
      *
-     * @return string one of uml_model::KINDS
+     * @return string one of uml_model::KINDS or plan_model::KINDS
      */
     public function kind(): string {
         return checker::diagram($this->referencediagram)->kind ?? 'class';
@@ -107,6 +117,9 @@ class qtype_projectlab_question extends question_graded_automatically {
      * @return bool
      */
     public function is_complete_response(array $response): bool {
+        if ($this->checktype === checker::CPM) {
+            return checker::cpm_answer($response['answer'] ?? null) !== null;
+        }
         return checker::diagram($response['answer'] ?? null, $this->kind()) !== null;
     }
 
@@ -141,9 +154,17 @@ class qtype_projectlab_question extends question_graded_automatically {
      * @return string|null
      */
     public function summarise_response(array $response) {
+        if ($this->checktype === checker::CPM) {
+            $answer = checker::cpm_answer($response['answer'] ?? null);
+            return $answer ? shorten_text($response['answer'], 300) : null;
+        }
         $model = checker::diagram($response['answer'] ?? null);
         if (!$model) {
             return null;
+        }
+        if ($model->schema === plan_model::SCHEMA) {
+            $list = $model->kind === 'wbs' ? $model->items : $model->activities;
+            return get_string('summary_plan', 'qtype_projectlab', shorten_text(implode(', ', array_column($list, 'name')), 200));
         }
         $names = implode(', ', array_column($model->elements, 'name'));
         return get_string('summary', 'qtype_projectlab', ['elements' => shorten_text($names, 200),
@@ -156,6 +177,9 @@ class qtype_projectlab_question extends question_graded_automatically {
      * @return array|null
      */
     public function get_correct_response(): ?array {
+        if ($this->checktype === checker::CPM) {
+            return ['answer' => checker::cpm_solution($this)];
+        }
         return ['answer' => $this->referencediagram];
     }
 

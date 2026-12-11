@@ -83,6 +83,54 @@ final class question_test extends \qbehaviour_walkthrough_test_base {
     }
 
     /**
+     * A work breakdown structure: synonyms count, a missing item costs.
+     */
+    public function test_wbs(): void {
+        $question = \test_question_maker::make_question('projectlab', 'wbs');
+        $model = \qtype_projectlab_test_helper::structure();
+        $model['items'][2]['name'] = 'planning';
+        $this->assertSame(1.0, $question->grade_response(self::response($model))[0]);
+        array_pop($model['items']);
+        $this->assertSame(0.5, $question->grade_response(self::response($model))[0]);
+        $this->assertSame('wbs', $question->kind());
+        $this->assertSame(checker::blank('wbs'), $question->start());
+        $this->assertTrue($question->is_complete_response(['answer' => checker::blank('wbs')]));
+        $this->assertFalse($question->is_complete_response(['answer' => checker::blank('schedule')]));
+        $this->assertStringContainsString('Analysis', $question->summarise_response(self::response($model)));
+    }
+
+    /**
+     * The numbers of a network: nothing filled in is no response; the correct response gets the full mark.
+     */
+    public function test_cpm(): void {
+        $question = \test_question_maker::make_question('projectlab', 'cpm');
+        $this->assertFalse($question->is_complete_response([]));
+        $this->assertFalse($question->is_complete_response(['answer' => '{"rows":{"A":{"critical":false}}}']));
+        $this->assertNull($question->summarise_response(['answer' => '']));
+        $correct = $question->get_correct_response();
+        $this->assertTrue($question->is_complete_response($correct));
+        $this->assertSame(1.0, $question->grade_response($correct)[0]);
+        // The duration of the project and three columns of three activities.
+        $this->assertSame(10, $question->check($correct)['total']);
+        $this->assertSame(0.1, $question->grade_response(['answer' => '{"duration":7}'])[0]);
+    }
+
+    /**
+     * Meeting a target: nothing for the schedule as it is, nothing for changing more than allowed.
+     */
+    public function test_gantt(): void {
+        $question = \test_question_maker::make_question('projectlab', 'gantt');
+        $this->assertSame(0.0, $question->grade_response(['answer' => $question->start()])[0]);
+        $right = \qtype_projectlab_test_helper::solution();
+        $this->assertSame(1.0, $question->grade_response(self::response($right))[0]);
+        // Two days shorter costs 400, above the budget of 200.
+        $right['activities'][1]['duration'] = 3;
+        $this->assertSame(0.0, $question->grade_response(self::response($right))[0]);
+        unset($right['activities'][2]['after']);
+        $this->assertTrue($question->check(self::response($right))['changed']);
+    }
+
+    /**
      * The texts of synonyms and forbidden names.
      */
     public function test_lines(): void {
@@ -115,5 +163,31 @@ final class question_test extends \qbehaviour_walkthrough_test_base {
             new \question_pattern_expectation('/The correct diagram/')
         );
         $this->assertStringNotContainsString('<textarea', $this->currentoutput);
+    }
+
+    /**
+     * An attempt at each check of plans: the editor, the mark, the feedback and the correct answer.
+     */
+    public function test_plan_walkthroughs(): void {
+        $cases = [
+            'wbs' => [['answer' => json_encode(['schema' => 'projectlab-plan-v1', 'kind' => 'wbs',
+                'items' => [['id' => 'p', 'name' => 'Library'], ['id' => 'x', 'name' => 'Extra', 'parent' => 'p']]])],
+                '/Not expected: Extra/'],
+            'cpm' => [['answer' => '{"duration":7,"rows":{"A":{"es":0,"float":3}}}'], '/Correct values: 2 of 10\./'],
+            'gantt' => [['answer' => json_encode(\qtype_projectlab_test_helper::network())],
+                '/Not met, duration of the project: 7/'],
+        ];
+        foreach ($cases as $which => [$response, $feedback]) {
+            $question = \test_question_maker::make_question('projectlab', $which);
+            $this->start_attempt_at_question($question, 'deferredfeedback', 1);
+            $this->check_current_output(new \question_pattern_expectation('/data-diagram=/'));
+            $this->process_submission($response);
+            $this->check_current_state(\question_state::$complete);
+            $this->finish();
+            $this->check_current_output(
+                new \question_pattern_expectation($feedback),
+                new \question_pattern_expectation('/The correct diagram/')
+            );
+        }
     }
 }

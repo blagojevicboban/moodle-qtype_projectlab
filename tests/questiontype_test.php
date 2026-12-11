@@ -24,9 +24,12 @@ require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
 require_once($CFG->dirroot . '/question/type/projectlab/tests/helper.php');
 require_once($CFG->dirroot . '/question/type/edit_question_form.php');
 require_once($CFG->dirroot . '/question/type/projectlab/edit_projectlab_form.php');
+require_once($CFG->dirroot . '/question/type/projectlab/tests/helper.php');
 require_once($CFG->dirroot . '/backup/util/includes/backup_includes.php');
 require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
 require_once($CFG->dirroot . '/mod/quiz/locallib.php');
+
+use qtype_projectlab\local\checker;
 
 /**
  * Saving, the editing form and the course backup.
@@ -53,7 +56,7 @@ final class questiontype_test extends \advanced_testcase {
         $questions = $generator->get_plugin_generator('core_question');
         $category = $questions->create_question_category(['contextid' => \context_module::instance($quiz->cmid)->id]);
         $created = [];
-        foreach (['match', 'errors'] as $which) {
+        foreach (['match', 'errors', 'wbs', 'cpm', 'gantt'] as $which) {
             $question = $questions->create_question('projectlab', $which, ['category' => $category->id]);
             quiz_add_quiz_question($question->id, $quiz);
             $created[$which] = \question_bank::load_question($question->id);
@@ -69,9 +72,11 @@ final class questiontype_test extends \advanced_testcase {
         $this->setAdminUser();
         [, $questions] = $this->make_quiz();
         $helper = new \qtype_projectlab_test_helper();
-        $form = $helper->get_projectlab_question_form_data_errors();
-        foreach (array_slice($questions['errors']->qtype->extra_question_fields(), 1) as $field) {
-            $this->assertEquals($form->$field, $questions['errors']->$field, $field);
+        foreach ($questions as $which => $question) {
+            $form = $helper->{"get_projectlab_question_form_data_{$which}"}();
+            foreach (array_slice($question->qtype->extra_question_fields(), 1) as $field) {
+                $this->assertEquals($form->$field, $question->$field, "{$which} {$field}");
+            }
         }
     }
 
@@ -104,7 +109,7 @@ final class questiontype_test extends \advanced_testcase {
             $data['category'] = $category->id . ',' . $context->id;
             return array_keys(array_intersect_key(
                 $form->validation(array_merge($data, $changes), []),
-                array_flip(['referencediagram', 'startdiagram', 'synonyms'])
+                array_flip(['diagramkind', 'referencediagram', 'startdiagram', 'synonyms', 'targetdays', 'budget', 'columns'])
             ));
         };
         $reference = json_encode(\qtype_projectlab_test_helper::reference());
@@ -114,12 +119,31 @@ final class questiontype_test extends \advanced_testcase {
         $this->assertSame(['referencediagram'], $errors(['referencediagram' => '']));
         $this->assertSame(['referencediagram'], $errors(['referencediagram' => '{']));
         $this->assertSame(['referencediagram', 'startdiagram'], $errors(['diagramkind' => 'usecase']));
+        $this->assertSame(['diagramkind'], $errors(['diagramkind' => 'wbs']));
         $this->assertSame(['startdiagram'], $errors(['startdiagram' => '']));
         // No errors to find, or nothing left to draw.
         $this->assertSame(['startdiagram'], $errors(['startdiagram' => $reference]));
         $this->assertSame(['startdiagram'], $errors(['checktype' => 'uml_match', 'startdiagram' => $reference]));
         $this->assertSame(['referencediagram'], $errors(['forbidden' => 'Book']));
         $this->assertSame(['synonyms'], $errors(['synonyms' => 'Book']));
+
+        // The checks of plans.
+        $plan = function (string $which, array $changes) use ($errors, $helper): array {
+            $data = (array)$helper->{"get_projectlab_question_form_data_{$which}"}();
+            unset($data['category']);
+            return $errors($changes + $data);
+        };
+        $this->assertSame([], $plan('wbs', []));
+        $this->assertSame(['referencediagram'], $plan('wbs', ['referencediagram' => checker::blank('wbs')]));
+        $this->assertSame([], $plan('cpm', ['columns' => ['es' => 1]]));
+        $this->assertSame(['columns'], $plan('cpm', ['columns' => ['es' => 0]]));
+        $this->assertSame(['diagramkind'], $plan('cpm', ['diagramkind' => 'class']));
+        $this->assertSame([], $plan('gantt', []));
+        $this->assertSame([], $plan('gantt', ['budget' => '']));
+        $this->assertSame(['targetdays'], $plan('gantt', ['targetdays' => 'x']));
+        // Nothing to do, and a solution that does not reach the target.
+        $this->assertSame(['startdiagram'], $plan('gantt', ['targetdays' => '7']));
+        $this->assertSame(['referencediagram'], $plan('gantt', ['targetdays' => '5']));
     }
 
     /**
@@ -131,13 +155,15 @@ final class questiontype_test extends \advanced_testcase {
         $this->resetAfterTest();
         $this->setAdminUser();
         [, $questions] = $this->make_quiz();
-        $questiondata = \question_bank::load_question_data($questions['errors']->id);
         $format = new \qformat_xml();
-        $xml = $format->writequestion($questiondata);
-        $imported = $format->readquestions(explode("\n", "<quiz>{$xml}</quiz>"));
-        $this->assertCount(1, $imported);
-        foreach (array_slice($questions['errors']->qtype->extra_question_fields(), 1) as $field) {
-            $this->assertEquals($questiondata->options->$field, $imported[0]->$field, $field);
+        foreach (['errors', 'cpm', 'gantt'] as $which) {
+            $questiondata = \question_bank::load_question_data($questions[$which]->id);
+            $xml = $format->writequestion($questiondata);
+            $imported = $format->readquestions(explode("\n", "<quiz>{$xml}</quiz>"));
+            $this->assertCount(1, $imported);
+            foreach (array_slice($questions[$which]->qtype->extra_question_fields(), 1) as $field) {
+                $this->assertEquals($questiondata->options->$field, $imported[0]->$field, "{$which} {$field}");
+            }
         }
     }
 
@@ -186,7 +212,7 @@ final class questiontype_test extends \advanced_testcase {
             return (array)$r;
         }, $records));
         $after = $DB->get_records('qtype_projectlab_options', null, 'id');
-        $this->assertCount(2, $before);
+        $this->assertCount(5, $before);
         $this->assertEquals($strip($before), $strip($after));
     }
 }

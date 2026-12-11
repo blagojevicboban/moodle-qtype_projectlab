@@ -23,11 +23,23 @@
  */
 
 import Notification from 'core/notification';
-import {parseModel, SCHEMA} from 'filter_projectlab/engine/uml/model';
+import {SCHEMA} from 'filter_projectlab/engine/uml/model';
+import {SCHEMA as PLAN, KINDS as PLANS} from 'filter_projectlab/engine/plan/model';
+import {parseAny} from 'filter_projectlab/engine/parse';
 import {createEditor} from 'filter_projectlab/ui/editor';
 import {draw} from 'filter_projectlab/viewer';
 
-const blank = (kind) => ({schema: SCHEMA, kind, elements: [], relations: []});
+const blank = (kind) => {
+    if (!PLANS.includes(kind)) {
+        return {schema: SCHEMA, kind, elements: [], relations: []};
+    }
+    return {schema: PLAN, kind, [kind === 'wbs' ? 'items' : 'activities']: []};
+};
+
+const empty = (model) => !(model.elements || model.items || model.activities).length;
+
+// The kind of diagram that a check needs; null for the UML checks, which take any UML kind.
+const KIND_OF_CHECK = {wbs: 'wbs', cpm: 'schedule', 'gantt_target': 'schedule'};
 
 const write = (field, value) => {
     field.value = value;
@@ -38,7 +50,7 @@ const write = (field, value) => {
 /**
  * The editor or the drawing of a question.
  *
- * @param {string} hostId element with data-diagram (JSON) and data-label
+ * @param {string} hostId element with data-diagram (JSON), data-label and, for a plan exercise, data-task (JSON)
  * @param {string} fieldId id of the field the editor writes into, empty for a read-only drawing
  */
 export const init = (hostId, fieldId) => {
@@ -46,20 +58,24 @@ export const init = (hostId, fieldId) => {
     if (!host) {
         return;
     }
-    const {model} = parseModel(host.dataset.diagram);
+    const {model} = parseAny(host.dataset.diagram);
     if (!model) {
         return;
     }
     const label = host.dataset.label;
     const field = fieldId ? document.getElementById(fieldId) : null;
-    if (!field) {
+    const task = host.dataset.task ? JSON.parse(host.dataset.task) : undefined;
+    // The numbers of a network are shown in its editor also when they can no longer be changed.
+    if (!field && task?.type !== 'cpm') {
         draw(host, model, label).catch(Notification.exception);
         return;
     }
-    createEditor(host, {model, label, onChange: (json) => write(field, json)})
+    createEditor(host, {model, label, task, onChange: (json) => field && write(field, json)})
         .then(() => {
             // The editor works: the field with the JSON is not needed on the screen.
-            field.closest('.qtype-projectlab-answer').hidden = true;
+            if (field) {
+                field.closest('.qtype-projectlab-answer').hidden = true;
+            }
             return null;
         })
         .catch(Notification.exception);
@@ -80,7 +96,7 @@ export const form = () => {
     const build = async(e) => {
         const turn = ++e.built;
         const text = e.field.value.trim();
-        const {model} = text === '' ? {model: blank(kind.value)} : parseModel(text);
+        const {model} = text === '' ? {model: blank(kind.value)} : parseAny(text);
         const box = document.createElement('div');
         e.host.replaceChildren(box);
         // A diagram that cannot be read stays in the field, for the teacher to mend.
@@ -105,15 +121,25 @@ export const form = () => {
         rebuild(e);
     });
 
-    kind.addEventListener('change', () => {
+    const changeKind = () => {
         editors.forEach((e) => {
-            const {model} = parseModel(e.field.value);
+            const {model} = parseAny(e.field.value);
             // An empty diagram changes its kind; a drawn one stays, and saving says that the kinds differ.
-            if (!model || !model.elements.length) {
+            if (!model || empty(model)) {
                 write(e.field, '');
                 rebuild(e);
             }
         });
+    };
+    kind.addEventListener('change', changeKind);
+
+    const check = document.getElementById('id_checktype');
+    check?.addEventListener('change', () => {
+        const needed = KIND_OF_CHECK[check.value] ?? (PLANS.includes(kind.value) ? 'class' : null);
+        if (needed && needed !== kind.value) {
+            kind.value = needed;
+            changeKind();
+        }
     });
 
     document.querySelector('[data-projectlab-copy]')?.addEventListener('click', () => {

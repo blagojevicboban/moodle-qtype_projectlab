@@ -33,32 +33,63 @@ $string['aspect_params'] = 'параметри';
 $string['aspect_parent'] = 'граница система';
 $string['aspect_type'] = 'врста';
 $string['aspect_visibility'] = 'видљивост';
+$string['aspect_wbs_effort'] = 'обим посла';
+$string['aspect_wbs_level'] = 'треба да буде радни пакет, без делова';
+$string['aspect_wbs_parent'] = 'место у структури';
 $string['badresponse'] = 'Дијаграм одговора не може да се прочита.';
+$string['budget'] = 'Највећи трошак скраћивања';
+$string['budget_help'] = 'Збир скраћених дана пута трошак по дану сваке активности. Оставите празно ако нема ограничења.';
+$string['check_cpm'] = 'Попунити бројеве мреже (критични пут)';
+$string['check_gantt_target'] = 'Изменити план да достигне циљ';
 $string['check_uml_errors'] = 'Проналажење и исправљање грешака у дијаграму';
 $string['check_uml_match'] = 'Цртање или допуна дијаграма';
+$string['check_wbs'] = 'Нацртати или допунити структуру посла (WBS)';
 $string['checkheader'] = 'Провера';
 $string['checktype'] = 'Врста провере';
-$string['checktype_help'] = 'Цртање или допуна: дијаграм ученика се пореди са тачним; елементи и везе које почетни дијаграм већ има не доносе поене.
+$string['checktype_help'] = 'Нацртати или допунити дијаграм: пореди се са тачним; оно што почетни дијаграм већ има не доноси поене.
 
-Проналажење грешака: ученик добија почетни дијаграм са грешкама и исправља га; свака исправљена грешка доноси поене, а свака нова их умањује.';
+Пронаћи грешке: ученик исправља погрешан почетни дијаграм.
+
+WBS: структура се пореди са тачном.
+
+Мрежа: дате су активности тачног дијаграма, а ученик попуњава бројеве.
+
+Циљ плана: ученик добија почетни план и скраћује и одлаже активности; тачан дијаграм је једно решење.';
+$string['columns'] = 'Колоне које се попуњавају';
+$string['columns_help'] = 'Трајање пројекта се увек пита.';
 $string['copyreference'] = 'Копирај тачан дијаграм у почетни';
 $string['correctdiagram'] = 'Тачан дијаграм';
 $string['diagramkind'] = 'Врста дијаграма';
 $string['diagramlabel'] = 'Ваш дијаграм';
 $string['elementweight'] = 'Тежина елемента';
+$string['error_checkkind'] = 'Овој провери треба друга врста дијаграма.';
+$string['error_columns'] = 'Изаберите бар једну колону.';
 $string['error_diagram'] = 'Ово није ProjectLab дијаграм ({$a}).';
 $string['error_kind'] = 'Дијаграм није врсте која је изабрана горе.';
 $string['error_nodefects'] = 'Почетни дијаграм нема грешака у односу на тачан.';
 $string['error_nofaulty'] = 'Нацртајте дијаграм са грешкама које ученик треба да исправи.';
+$string['error_noproblem'] = 'Унесите план који ученик добија.';
 $string['error_noreference'] = 'Нацртајте тачан дијаграм.';
 $string['error_notfull'] = 'Тачан дијаграм не би добио све поене: проверите тежине, забрањена имена и почетни дијаграм.';
+$string['error_nothingtodo'] = 'Почетни план већ испуњава све захтеве.';
+$string['error_notsolved'] = 'Тачан план не испуњава захтеве или мења више од трајања (не испод најкраћег) и одлагања.';
+$string['error_number'] = 'Унесите цео број.';
 $string['error_synonyms'] = 'Сваки ред пишите као Име = друго име, друго име.';
+$string['feedback_cpm'] = 'Тачних вредности: {$a->right} од {$a->total}.';
 $string['feedback_errors'] = 'Исправљене грешке: {$a->fixed} од {$a->defects}. Нове грешке: {$a->added}.';
 $string['feedback_extra'] = 'Вишак: {$a}';
 $string['feedback_forbidden'] = 'Забрањена имена у дијаграму: {$a}';
+$string['feedback_gantt_budget'] = 'трошак скраћивања: {$a}';
+$string['feedback_gantt_changed'] = 'Смеју се мењати само трајања (не испод најкраћег) и одлагања; активности, зависности и ресурси не.';
+$string['feedback_gantt_duration'] = 'трајање пројекта: {$a}';
+$string['feedback_gantt_overload'] = 'дана преоптерећења ресурса: {$a}';
+$string['feedback_met'] = 'Испуњено, {$a}';
 $string['feedback_missing_element'] = 'Елемената који недостају: {$a}';
+$string['feedback_missing_item'] = 'Недостајућих ставки: {$a}';
 $string['feedback_missing_member'] = 'Атрибута и операција који недостају: {$a}';
 $string['feedback_missing_relation'] = 'Веза које недостају: {$a}';
+$string['feedback_notmet'] = 'Није испуњено, {$a}';
+$string['feedback_rule'] = 'Обим посла ставке {$a} није збир њених делова (правило 100%)';
 $string['feedback_wrong'] = '{$a->item}: погрешно ({$a->aspects})';
 $string['forbidden'] = 'Забрањена имена';
 $string['forbidden_help'] = 'По једно име у реду. Елемент са таквим именом одузима тежину елемента.';
@@ -67,27 +98,35 @@ $string['kind_activity'] = 'Дијаграм активности';
 $string['kind_class'] = 'Дијаграм класа';
 $string['kind_component'] = 'Дијаграм компоненти';
 $string['kind_deployment'] = 'Дијаграм распоређивања';
+$string['kind_schedule'] = 'План активности';
 $string['kind_sequence'] = 'Дијаграм секвенце';
 $string['kind_usecase'] = 'Дијаграм случајева употребе';
+$string['kind_wbs'] = 'Структура поделе посла (WBS)';
 $string['memberweight'] = 'Тежина атрибута или операције';
 $string['penaltyweight'] = 'Цена вишка или нове грешке';
 $string['penaltyweight_help'] = 'Део тежине тачне ставке који одузима сувишан елемент, веза или члан, односно нова грешка.';
-$string['pleasedraw'] = 'Нацртајте или измените дијаграм.';
+$string['pleasedraw'] = 'Дајте одговор: нацртајте, измените или попуните.';
 $string['pluginname'] = 'ProjectLab';
-$string['pluginname_help'] = 'Ученик црта, допуњава или исправља UML дијаграм класа или случајева употребе; сервер га пореди са тачним.';
+$string['pluginname_help'] = 'UML дијаграми за цртање, допуну или исправку, структуре посла, критични путеви и планови који треба да достигну циљ; све се проверава на серверу.';
 $string['pluginnameadding'] = 'Додавање ProjectLab питања';
 $string['pluginnameediting'] = 'Измена ProjectLab питања';
-$string['pluginnamesummary'] = 'UML дијаграм класа или случајева употребе: нацртати га, допунити или исправити грешке.';
+$string['pluginnamesummary'] = 'UML дијаграм, структура посла, критични пут или циљ плана.';
 $string['privacy:metadata'] = 'Тип питања ProjectLab не чува личне податке.';
 $string['referencediagram'] = 'Тачан дијаграм';
 $string['referencediagram_help'] = 'Нацртајте решење у уређивачу изнад; његов JSON је у овом пољу и може се овде и налепити.';
 $string['referencediagramjson'] = 'Тачан дијаграм (JSON)';
 $string['relationweight'] = 'Тежина везе';
+$string['requirement_budget'] = 'Трошак скраћивања: највише {$a}';
+$string['requirement_overload'] = 'Ниједан ресурс није преоптерећен';
+$string['requirement_target'] = 'Пројекат траје највише {$a} радних дана';
 $string['startdiagram'] = 'Почетни дијаграм';
 $string['startdiagram_help'] = 'Оно што ученик види на почетку: део дијаграма који треба допунити или дијаграм са грешкама. Оставите празно за празно платно.';
 $string['startdiagramjson'] = 'Почетни дијаграм (JSON)';
 $string['summary'] = 'Елементи: {$a->elements}; веза: {$a->relations}';
+$string['summary_plan'] = 'План: {$a}';
 $string['synonyms'] = 'Прихваћена имена';
 $string['synonyms_help'] = 'Друга имена која се признају, по један ред за име из тачног дијаграма: Члан = Читалац, Корисник
 
 Важе за елементе, атрибуте, операције и типове. Велика и мала слова, размаци и доње црте никад нису битни.';
+$string['targetdays'] = 'Трајање које треба достићи (радни дани)';
+$string['targetdays_help'] = 'Пројекат у одговору не сме трајати дуже.';
