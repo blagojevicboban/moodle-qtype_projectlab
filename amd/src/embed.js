@@ -23,6 +23,9 @@
  */
 
 import Notification from 'core/notification';
+import Templates from 'core/templates';
+import {get_strings as getStrings} from 'core/str';
+import {rows as findRows} from 'filter_projectlab/engine/rows';
 import {SCHEMA} from 'filter_projectlab/engine/uml/model';
 import {SCHEMA as PLAN, KINDS as PLANS} from 'filter_projectlab/engine/plan/model';
 import {parseAny} from 'filter_projectlab/engine/parse';
@@ -57,7 +60,9 @@ const empty = (model) => {
 // The kinds of diagram that a check needs; the UML checks take any UML kind.
 const KINDS_OF_CHECK = {wbs: ['wbs'], cpm: ['schedule'], 'gantt_target': ['schedule'], 'order_sort': ['order', 'sort'],
     'scrum_sim': ['scrum'], 'doc_lint': ['story', 'form'], evm: ['evm'],
-    risk: ['risk', 'montecarlo', 'makebuy', 'vendors', 'stakeholders', 'change']};
+    risk: ['risk', 'montecarlo', 'makebuy', 'vendors', 'stakeholders', 'change'],
+    find_errors: ['wbs', 'schedule', 'order', 'sort', 'scrum', 'story', 'form', 'evm', 'risk', 'montecarlo', 'makebuy',
+        'vendors', 'stakeholders', 'change']};
 
 const isUml = (kind) => !PLANS.includes(kind) && !Object.prototype.hasOwnProperty.call(SCHEMA_OF_KIND, kind);
 
@@ -65,6 +70,46 @@ const write = (field, value) => {
     field.value = value;
     // The quiz saves changed fields on its own (autosave) and asks before leaving a changed page.
     field.dispatchEvent(new Event('change', {bubbles: true}));
+};
+
+/**
+ * Find the errors: the faulty exercise is drawn as it is and below it the rows with a mark and a reason for each.
+ * What the student marks is written into the field as {"marks": [{"row": "...", "note": "..."}]}.
+ *
+ * @param {HTMLElement} host
+ * @param {Object} model the faulty exercise
+ * @param {Object} task
+ * @param {HTMLTextAreaElement|null} field
+ */
+const find = async(host, model, task, field) => {
+    const label = host.dataset.label;
+    await draw(host, model, label);
+    const keys = ['find_intro', 'find_table', 'find_row', 'find_mark', 'find_note'];
+    const strings = await getStrings(keys.map((key) => ({key, component: 'qtype_projectlab'})));
+    const marked = new Map((task.marks ?? []).map((m) => [m.row, m.note]));
+    const rows = findRows(model).map((r, index) => ({id: r.id, property: r.property, label: r.label, index,
+        checked: marked.has(r.id), note: marked.get(r.id) ?? ''}));
+    const {html, js} = await Templates.renderForPromise('qtype_projectlab/find', {intro: strings[0], table: strings[1],
+        rowlabel: strings[2], marklabel: strings[3], notelabel: strings[4], readonly: !!task.readonly, rows});
+    const box = document.createElement('div');
+    host.after(box);
+    Templates.replaceNodeContents(box, html, js);
+    if (!field) {
+        return;
+    }
+    const collect = () => {
+        const marks = [];
+        box.querySelectorAll('tr[data-row]').forEach((tr) => {
+            if (tr.querySelector('[data-find="mark"]').checked) {
+                marks.push({row: tr.dataset.row, note: tr.querySelector('[data-find="note"]').value.trim()});
+            }
+        });
+        write(field, marks.length ? JSON.stringify({marks}) : '');
+    };
+    box.addEventListener('change', collect);
+    box.addEventListener('input', (e) => e.target.dataset.find === 'note' && collect());
+    // The rows work: the field with the JSON is not needed on the screen.
+    field.closest('.qtype-projectlab-answer').hidden = true;
 };
 
 /**
@@ -85,6 +130,10 @@ export const init = (hostId, fieldId) => {
     const label = host.dataset.label;
     const field = fieldId ? document.getElementById(fieldId) : null;
     const task = host.dataset.task ? JSON.parse(host.dataset.task) : undefined;
+    if (task?.type === 'find') {
+        find(host, model, task, field).catch(Notification.exception);
+        return;
+    }
     // The numbers of a network are shown in its editor also when they can no longer be changed.
     if (!field && task?.type !== 'cpm') {
         draw(host, model, label).catch(Notification.exception);

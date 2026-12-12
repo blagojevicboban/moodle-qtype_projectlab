@@ -42,6 +42,7 @@ $string['budget_help'] = 'Zbir skraćenih dana puta trošak po danu svake aktivn
 $string['check_cpm'] = 'Popuniti brojeve mreže (kritični put)';
 $string['check_doc_lint'] = 'Napisati korisničku priču ili popuniti obrazac';
 $string['check_evm'] = 'Izračunati zarađenu vrednost (CPI, SPI, prognozu)';
+$string['check_find_errors'] = 'Pronaći greške u vežbi plana ili procesa i obrazložiti';
 $string['check_gantt_target'] = 'Izmeniti plan da dostigne cilj';
 $string['check_order_sort'] = 'Poređati kartice ili ih razvrstati';
 $string['check_risk'] = 'Izračunati rizike, nabavku, zainteresovane strane ili zahteve za promenu';
@@ -65,7 +66,9 @@ Kartice, sprint, korisnička priča i obrazac: zadatak se piše samo u tačnom d
 
 Zarađena vrednost: zadati su periodi sa planiranom vrednošću, zarađenom vrednošću i stvarnim troškom; učenik računa tražene indekse i prognozu. Koji se traže i kako se računa prognoza piše u tačnom dijagramu.
 
-Rizici, nabavke, zainteresovane strane i zahtevi za promenu: dati su registar, raspored sa procenama, troškovi, matrica, mreža ili osnovni plan sa zahtevima; učenik računa tražene vrednosti. Koje, piše u tačnom dijagramu.';
+Rizici, nabavke, zainteresovane strane i zahtevi za promenu: dati su registar, raspored sa procenama, troškovi, matrica, mreža ili osnovni plan sa zahtevima; učenik računa tražene vrednosti. Koje, piše u tačnom dijagramu.
+
+Pronaći greške u vežbi plana ili procesa: učenik dobija pogrešnu vežbu iz početnog dijagrama, označava redove koji su pogrešni i piše zašto. Tačan dijagram određuje koji su redovi pogrešni; obrazloženja nastavnik čita u pregledu pokušaja.';
 $string['columns'] = 'Kolone koje se popunjavaju';
 $string['columns_help'] = 'Trajanje projekta se uvek pita.';
 $string['copyreference'] = 'Kopiraj tačan dijagram u početni';
@@ -93,6 +96,7 @@ $string['error_synonyms'] = 'Svaki red pišite kao Ime = drugo ime, drugo ime.';
 $string['feedback_cpm'] = 'Tačnih vrednosti: {$a->right} od {$a->total}.';
 $string['feedback_errors'] = 'Ispravljene greške: {$a->fixed} od {$a->defects}. Nove greške: {$a->added}.';
 $string['feedback_extra'] = 'Višak: {$a}';
+$string['feedback_find'] = 'Pronađene greške: {$a->found} od {$a->defects}. Označeni redovi bez greške: {$a->wrong}.';
 $string['feedback_forbidden'] = 'Zabranjena imena u dijagramu: {$a}';
 $string['feedback_gantt_budget'] = 'trošak skraćivanja: {$a}';
 $string['feedback_gantt_changed'] = 'Smeju se menjati samo trajanja (ne ispod najkraćeg) i odlaganja; aktivnosti, zavisnosti i resursi ne.';
@@ -108,6 +112,11 @@ $string['feedback_notmet'] = 'Nije ispunjeno, {$a}';
 $string['feedback_rule'] = 'Obim posla stavke {$a} nije zbir njenih delova (pravilo 100%)';
 $string['feedback_sprint'] = 'Planirano bodova: {$a->committed}. Završeno: {$a->points}. Vrednost: {$a->value}.';
 $string['feedback_wrong'] = '{$a->item}: pogrešno ({$a->aspects})';
+$string['find_intro'] = 'Označite redove koji su pogrešni i napišite zašto. Redovi bez oznake smatraju se tačnim.';
+$string['find_mark'] = 'Pogrešno';
+$string['find_note'] = 'Zašto je pogrešno?';
+$string['find_row'] = 'Red';
+$string['find_table'] = 'Redovi vežbe';
 $string['forbidden'] = 'Zabranjena imena';
 $string['forbidden_help'] = 'Po jedno ime u redu. Element sa takvim imenom oduzima težinu elementa.';
 $string['gradingheader'] = 'Ocenjivanje';

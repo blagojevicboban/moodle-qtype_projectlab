@@ -23,6 +23,7 @@
  */
 
 use qtype_projectlab\local\checker;
+use qtype_projectlab\local\engine\find_rows;
 
 /**
  * Renders a ProjectLab question: the question text and the diagram editor, whose JSON goes into the answer field; in
@@ -50,7 +51,14 @@ class qtype_projectlab_renderer extends qtype_renderer {
         $answer = is_string($answer) ? $answer : '';
         $shown = checker::diagram($answer, $question->kind()) ? $answer : $question->start();
         $task = [];
-        if ($question->checktype === checker::CPM) {
+        if ($question->checktype === checker::FIND) {
+            // The faulty exercise is shown as it is; the student marks rows and writes why.
+            $marks = [];
+            foreach (find_rows::marks($answer) ?? [] as $row => $note) {
+                $marks[] = ['row' => $row, 'note' => $note];
+            }
+            $task = ['type' => 'find', 'readonly' => (bool)$options->readonly, 'marks' => $marks];
+        } else if ($question->checktype === checker::CPM) {
             // The network is given; what the student writes are the numbers.
             $shown = $question->referencediagram;
             $task = ['type' => 'cpm', 'columns' => checker::columns($question), 'readonly' => (bool)$options->readonly,
@@ -128,6 +136,10 @@ class qtype_projectlab_renderer extends qtype_renderer {
         $check = $question->check($qa->get_last_qt_data());
         if (!$check) {
             return '';
+        }
+        if ($question->checktype === checker::FIND) {
+            return html_writer::tag('p', get_string('feedback_find', 'qtype_projectlab', [
+                'found' => $check['found'], 'defects' => $check['defects'], 'wrong' => count($check['wrong'])]));
         }
         if ($question->checktype === checker::CPM) {
             return $this->cpm_feedback($check);

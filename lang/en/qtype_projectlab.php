@@ -42,6 +42,7 @@ $string['budget_help'] = 'The sum of days saved times the cost per day of each a
 $string['check_cpm'] = 'Fill in the numbers of a network (critical path)';
 $string['check_doc_lint'] = 'Write a user story or fill in a form';
 $string['check_evm'] = 'Work out earned value (CPI, SPI, forecast)';
+$string['check_find_errors'] = 'Find the errors of a plan or process exercise and say why';
 $string['check_gantt_target'] = 'Change a schedule to meet a target';
 $string['check_order_sort'] = 'Put cards in order or into categories';
 $string['check_risk'] = 'Work out risks, procurement, stakeholders or change requests';
@@ -65,7 +66,9 @@ Cards, sprint, user story and form: the exercise is written in the correct diagr
 
 Earned value: the periods with planned value, earned value and actual cost are given; the student works out the asked indices and the forecast. Which ones, and how the forecast is worked out, is written in the correct diagram.
 
-Risks, procurement, stakeholders and change requests: the register, the schedule with estimates, the costs, the matrix, the grid or the baseline with its requests are given; the student works out the asked values. Which ones is written in the correct diagram.';
+Risks, procurement, stakeholders and change requests: the register, the schedule with estimates, the costs, the matrix, the grid or the baseline with its requests are given; the student works out the asked values. Which ones is written in the correct diagram.
+
+Find the errors of a plan or process exercise: the student gets the faulty exercise from the starting diagram, marks the rows that are wrong and writes why. The correct diagram decides which rows are wrong; the reasons are read by the teacher in the review of the attempt.';
 $string['columns'] = 'Asked columns';
 $string['columns_help'] = 'The duration of the project is always asked as well.';
 $string['copyreference'] = 'Copy the correct diagram into the starting one';
@@ -93,6 +96,7 @@ $string['error_synonyms'] = 'Write each line as Name = other name, other name.';
 $string['feedback_cpm'] = 'Correct values: {$a->right} of {$a->total}.';
 $string['feedback_errors'] = 'Errors corrected: {$a->fixed} of {$a->defects}. New errors: {$a->added}.';
 $string['feedback_extra'] = 'Not expected: {$a}';
+$string['feedback_find'] = 'Errors found: {$a->found} of {$a->defects}. Rows marked without an error: {$a->wrong}.';
 $string['feedback_forbidden'] = 'Forbidden names in the diagram: {$a}';
 $string['feedback_gantt_budget'] = 'cost of shortening: {$a}';
 $string['feedback_gantt_changed'] = 'Only durations (not below the shortest) and delays may change; activities, dependencies and resources may not.';
@@ -108,6 +112,11 @@ $string['feedback_notmet'] = 'Not met, {$a}';
 $string['feedback_rule'] = 'The effort of {$a} is not the sum of its parts (100% rule)';
 $string['feedback_sprint'] = 'Planned points: {$a->committed}. Done: {$a->points}. Value: {$a->value}.';
 $string['feedback_wrong'] = '{$a->item}: wrong {$a->aspects}';
+$string['find_intro'] = 'Mark the rows that are wrong and write why. Rows without a mark are taken as correct.';
+$string['find_mark'] = 'Wrong';
+$string['find_note'] = 'Why is it wrong?';
+$string['find_row'] = 'Row';
+$string['find_table'] = 'Rows of the exercise';
 $string['forbidden'] = 'Forbidden names';
 $string['forbidden_help'] = 'One name per line. An element with such a name costs the weight of an element.';
 $string['gradingheader'] = 'Grading';

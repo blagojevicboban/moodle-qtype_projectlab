@@ -24,6 +24,7 @@
 
 namespace qtype_projectlab\local;
 
+use qtype_projectlab\local\engine\find_rows;
 use qtype_projectlab\local\engine\plan_check;
 use qtype_projectlab\local\engine\plan_cpm;
 use qtype_projectlab\local\engine\plan_model;
@@ -74,18 +75,33 @@ class checker {
     /** @var string Work out the numbers of risks, a Monte Carlo run, make or buy or a weighted matrix. */
     public const RISK = 'risk';
 
+    /** @var string Mark the rows of a faulty plan or process exercise that are wrong, and say why. */
+    public const FIND = 'find_errors';
+
     /** @var string[] All checks. */
     public const CHECKS = [self::MATCH, self::ERRORS, self::WBS, self::CPM, self::GANTT, self::CARDS, self::SCRUM, self::DOC,
-        self::EVM, self::RISK];
+        self::EVM, self::RISK, self::FIND];
 
     /** @var string[][] The kinds each check that is not one of UML works with. */
     public const KINDS = [self::WBS => ['wbs'], self::CPM => ['schedule'], self::GANTT => ['schedule'],
         self::CARDS => ['order', 'sort'], self::SCRUM => ['scrum'], self::DOC => ['story', 'form'], self::EVM => ['evm'],
-        self::RISK => ['risk', 'montecarlo', 'makebuy', 'vendors', 'stakeholders', 'change']];
+        self::RISK => ['risk', 'montecarlo', 'makebuy', 'vendors', 'stakeholders', 'change'],
+        self::FIND => ['wbs', 'schedule', 'order', 'sort', 'scrum', 'story', 'form', 'evm', 'risk', 'montecarlo', 'makebuy',
+            'vendors', 'stakeholders', 'change']];
 
     /** @var string[] The prefix of the strings that name the values of each kind of the check risk. */
     public const VALUE_PREFIX = ['risk' => 'risk', 'montecarlo' => 'mc', 'makebuy' => 'mb', 'vendors' => 'vendor',
         'stakeholders' => 'sh', 'change' => 'chg'];
+
+    /**
+     * Is the check find the errors (the response is a list of marked rows, not an exercise)?
+     *
+     * @param string $checktype
+     * @return bool
+     */
+    public static function is_find(string $checktype): bool {
+        return $checktype === self::FIND;
+    }
 
     /**
      * Is the check one of a plan rather than of a UML diagram?
@@ -343,6 +359,11 @@ class checker {
      */
     public static function grade(object $question, $answer): ?array {
         $reference = self::diagram($question->referencediagram);
+        if ($question->checktype === self::FIND) {
+            $faulty = $reference ? self::diagram($question->startdiagram, $reference->kind) : null;
+            $marks = find_rows::marks($answer);
+            return $faulty && $marks ? find_rows::grade($reference, $faulty, $marks, (int)$question->penaltyweight) : null;
+        }
         if ($question->checktype === self::CPM) {
             $filled = $reference ? self::cpm_answer($answer) : null;
             return $filled ? plan_check::grade_cpm($reference, $filled, self::columns($question)) : null;

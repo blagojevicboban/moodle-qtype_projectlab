@@ -23,6 +23,7 @@
  */
 
 use qtype_projectlab\local\checker;
+use qtype_projectlab\local\engine\find_rows;
 use qtype_projectlab\local\engine\plan_check;
 use qtype_projectlab\local\engine\plan_model;
 use qtype_projectlab\local\engine\process_model;
@@ -119,12 +120,14 @@ class qtype_projectlab_edit_form extends question_edit_form {
 
         // Fields that a check does not use.
         $process = [checker::CARDS, checker::SCRUM, checker::DOC, checker::EVM, checker::RISK];
-        $uml = array_merge([checker::WBS, checker::CPM, checker::GANTT], $process);
+        $find = [checker::FIND];
+        $uml = array_merge([checker::WBS, checker::CPM, checker::GANTT], $process, $find);
         foreach (['relationweight', 'memberweight', 'forbidden'] as $field) {
             $mform->hideIf($field, 'checktype', 'in', $uml);
         }
         foreach (['synonyms', 'elementweight', 'penaltyweight'] as $field) {
-            $mform->hideIf($field, 'checktype', 'in', array_merge([checker::CPM, checker::GANTT], $process));
+            $hidden = array_merge([checker::CPM, checker::GANTT], $process, $field === 'penaltyweight' ? [] : $find);
+            $mform->hideIf($field, 'checktype', 'in', $hidden);
         }
         foreach (['startdiagram', 'startdiagrameditor', 'copyreference'] as $field) {
             $mform->hideIf($field, 'checktype', 'in', array_merge([checker::CPM], $process));
@@ -214,6 +217,9 @@ class qtype_projectlab_edit_form extends question_edit_form {
         if ($matcherrors && !isset($diagrams['startdiagram']) && !isset($errors['startdiagram'])) {
             $errors['startdiagram'] = get_string('error_nofaulty', 'qtype_projectlab');
         }
+        if ($check === checker::FIND && !isset($diagrams['startdiagram']) && !isset($errors['startdiagram'])) {
+            $errors['startdiagram'] = get_string('error_nofaulty', 'qtype_projectlab');
+        }
         if ($check === checker::GANTT) {
             if (!isset($diagrams['startdiagram']) && !isset($errors['startdiagram'])) {
                 $errors['startdiagram'] = get_string('error_noproblem', 'qtype_projectlab');
@@ -236,6 +242,12 @@ class qtype_projectlab_edit_form extends question_edit_form {
         $question = (object)$fromform;
         $question->startdiagram = trim((string)($fromform['startdiagram'] ?? ''));
         if ($check === checker::CPM) {
+            return $errors;
+        }
+        if ($check === checker::FIND) {
+            if (!find_rows::defects($reference, $diagrams['startdiagram'])) {
+                $errors['startdiagram'] = get_string('error_nodefects', 'qtype_projectlab');
+            }
             return $errors;
         }
         if (checker::is_process($check)) {

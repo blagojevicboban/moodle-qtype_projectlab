@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0 (not released)
+
+- Check `find_errors`: the student gets a faulty exercise of any plan or process kind, marks the rows that are wrong and writes why. The marks are compared with the rows that differ from the correct exercise; a wrong mark costs a part of a defect. The reasons are part of the answer and the teacher reads them in the review of the attempt.
+
 ## 0.8.0 (not released)
 
 - Check `risk` also covers stakeholders (the place on the power and interest grid, how many to manage closely, the greatest power times interest) and change requests (new duration and cost, percents, who decides, how many go to the board).

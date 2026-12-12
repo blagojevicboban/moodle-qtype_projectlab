@@ -27,6 +27,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->dirroot . '/question/type/questionbase.php');
 
 use qtype_projectlab\local\checker;
+use qtype_projectlab\local\engine\find_rows;
 use qtype_projectlab\local\engine\plan_model;
 use qtype_projectlab\local\engine\process_check;
 
@@ -123,6 +124,9 @@ class qtype_projectlab_question extends question_graded_automatically {
      * @return bool
      */
     public function is_complete_response(array $response): bool {
+        if ($this->checktype === checker::FIND) {
+            return (bool)find_rows::marks($response['answer'] ?? null);
+        }
         if ($this->checktype === checker::CPM) {
             return checker::cpm_answer($response['answer'] ?? null) !== null;
         }
@@ -174,6 +178,14 @@ class qtype_projectlab_question extends question_graded_automatically {
      * @return string|null
      */
     public function summarise_response(array $response) {
+        if ($this->checktype === checker::FIND) {
+            $marks = find_rows::marks($response['answer'] ?? null);
+            $lines = [];
+            foreach ($marks ?? [] as $row => $note) {
+                $lines[] = $note === '' ? $row : "{$row}: {$note}";
+            }
+            return $marks === null ? null : shorten_text(implode('; ', $lines), 300);
+        }
         if ($this->checktype === checker::CPM) {
             $answer = checker::cpm_answer($response['answer'] ?? null);
             return $answer ? shorten_text($response['answer'], 300) : null;
@@ -216,6 +228,13 @@ class qtype_projectlab_question extends question_graded_automatically {
      * @return array|null
      */
     public function get_correct_response(): ?array {
+        if ($this->checktype === checker::FIND) {
+            $reference = checker::diagram($this->referencediagram);
+            $faulty = $reference ? checker::diagram($this->startdiagram, $reference->kind) : null;
+            $marks = $faulty ? array_map(fn($row) => ['row' => $row, 'note' => ''],
+                find_rows::defects($reference, $faulty)) : [];
+            return ['answer' => json_encode(['marks' => $marks])];
+        }
         if ($this->checktype === checker::CPM) {
             return ['answer' => checker::cpm_solution($this)];
         }

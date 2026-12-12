@@ -1,0 +1,61 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_projectlab/find
+
+    The rows of a faulty exercise: the student marks the wrong ones and writes why.
+
+    Example context (json):
+    {
+        "intro": "Mark the rows that are wrong and write why.",
+        "table": "Rows of the exercise",
+        "rowlabel": "Row",
+        "marklabel": "Wrong",
+        "notelabel": "Why is it wrong?",
+        "readonly": false,
+        "rows": [
+            {"id": "activities:A", "property": "activities", "label": "Design", "checked": true, "note": "Too short", "index": 0}
+        ]
+    }
+}}
+<div class="qtype-projectlab-find">
+    <p class="small text-muted">{{intro}}</p>
+    <table class="table table-sm table-striped" aria-label="{{table}}">
+        <thead>
+            <tr>
+                <th scope="col">{{rowlabel}}</th>
+                <th scope="col">{{marklabel}}</th>
+                <th scope="col">{{notelabel}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#rows}}
+            <tr data-row="{{id}}">
+                <th scope="row"><span class="text-muted small">{{property}}</span> {{label}}</th>
+                <td>
+                    <input type="checkbox" class="form-check-input" data-find="mark"
+                        aria-label="{{marklabel}}: {{label}}"{{#checked}} checked{{/checked}}{{#readonly}} disabled{{/readonly}}>
+                </td>
+                <td>
+                    <input type="text" class="form-control form-control-sm" data-find="note" maxlength="500"
+                        aria-label="{{notelabel}} {{label}}" value="{{note}}"{{#readonly}} readonly{{/readonly}}>
+                </td>
+            </tr>
+            {{/rows}}
+        </tbody>
+    </table>
+</div>
