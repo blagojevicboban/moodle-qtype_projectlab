@@ -231,8 +231,10 @@ class qtype_projectlab_question extends question_graded_automatically {
         if ($this->checktype === checker::FIND) {
             $reference = checker::diagram($this->referencediagram);
             $faulty = $reference ? checker::diagram($this->startdiagram, $reference->kind) : null;
-            $marks = $faulty ? array_map(fn($row) => ['row' => $row, 'note' => ''],
-                find_rows::defects($reference, $faulty)) : [];
+            $marks = $faulty ? array_map(
+                fn($row) => ['row' => $row, 'note' => ''],
+                find_rows::defects($reference, $faulty)
+            ) : [];
             return ['answer' => json_encode(['marks' => $marks])];
         }
         if ($this->checktype === checker::CPM) {

@@ -12,6 +12,7 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 namespace qtype_projectlab\local\engine;
 
@@ -48,8 +49,10 @@ final class find_rows_test extends \basic_testcase {
      */
     public function test_rows(): void {
         $this->assertSame(['activities:A', 'activities:B', 'risks:R1', 'risks:R2'], array_keys(find_rows::rows($this->exercise())));
-        $this->assertSame(['activities:A', 'activities:B', 'risks:R1', 'risks:#1'],
-            array_keys(find_rows::rows($this->exercise(3, true))));
+        $this->assertSame(
+            ['activities:A', 'activities:B', 'risks:R1', 'risks:#1'],
+            array_keys(find_rows::rows($this->exercise(3, true)))
+        );
     }
 
     /**
@@ -65,8 +68,10 @@ final class find_rows_test extends \basic_testcase {
      */
     public function test_marks(): void {
         $this->assertNull(find_rows::marks('not json'));
-        $this->assertSame(['activities:B' => 'Too long'],
-            find_rows::marks('{"marks":[{"row":"activities:B","note":"Too long"},{"note":"x"}]}'));
+        $this->assertSame(
+            ['activities:B' => 'Too long'],
+            find_rows::marks('{"marks":[{"row":"activities:B","note":"Too long"},{"note":"x"}]}')
+        );
     }
 
     /**

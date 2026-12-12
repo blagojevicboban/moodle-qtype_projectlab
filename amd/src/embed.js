@@ -61,7 +61,7 @@ const empty = (model) => {
 const KINDS_OF_CHECK = {wbs: ['wbs'], cpm: ['schedule'], 'gantt_target': ['schedule'], 'order_sort': ['order', 'sort'],
     'scrum_sim': ['scrum'], 'doc_lint': ['story', 'form'], evm: ['evm'],
     risk: ['risk', 'montecarlo', 'makebuy', 'vendors', 'stakeholders', 'change'],
-    find_errors: ['wbs', 'schedule', 'order', 'sort', 'scrum', 'story', 'form', 'evm', 'risk', 'montecarlo', 'makebuy',
+    'find_errors': ['wbs', 'schedule', 'order', 'sort', 'scrum', 'story', 'form', 'evm', 'risk', 'montecarlo', 'makebuy',
         'vendors', 'stakeholders', 'change']};
 
 const isUml = (kind) => !PLANS.includes(kind) && !Object.prototype.hasOwnProperty.call(SCHEMA_OF_KIND, kind);
