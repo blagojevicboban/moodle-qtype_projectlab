@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0
+
+- First stable release, with the filter 1.0.0. The 11 checks (`uml_match`, `uml_errors`, `wbs`, `cpm`, `gantt_target`, `order_sort`, `scrum_sim`, `doc_lint`, `evm`, `risk` and `find_errors`) are graded by the same rules as in the browser; the demo quiz of 13 questions earns the full mark with the model answers in English and in Serbian.
+
 ## 0.9.0 (not released)
 
 - Check `find_errors`: the student gets a faulty exercise of any plan or process kind, marks the rows that are wrong and writes why. The marks are compared with the rows that differ from the correct exercise; a wrong mark costs a part of a defect. The reasons are part of the answer and the teacher reads them in the review of the attempt.
